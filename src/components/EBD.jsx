@@ -424,6 +424,11 @@ const EBD = () => {
   const isImageUrl = (url) => /\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(url)
   const isAudioUrl = (url) => /\.(mp3|wav|ogg|m4a|aac|flac)(\?|$)/i.test(url)
 
+  /* Ordem de exibição: imagem → arquivo → áudio (mantém índice original p/ excluir) */
+  const kindRank = (a) => (a.kind === 'image' || isImageUrl(a.url) ? 0 : a.kind === 'audio' || isAudioUrl(a.url) ? 2 : 1)
+  const sortAttachments = (list) =>
+    (list || []).map((a, i) => ({ a, i })).sort((x, y) => kindRank(x.a) - kindRank(y.a))
+
   /* Download de anexo (imagem, arquivo ou áudio) — blob pra funcionar em domínio externo */
   const downloadAttachment = async (url, name) => {
     try {
@@ -641,7 +646,7 @@ const EBD = () => {
 
                   {(draft.attachments || []).length > 0 && (
                     <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {draft.attachments.map((a, idx) => (
+                      {sortAttachments(draft.attachments).map(({ a, i: idx }) => (
                         <div
                           key={`${a.url}-${idx}`}
                           style={{
@@ -772,7 +777,7 @@ const EBD = () => {
 
                       {(lesson?.attachments || []).length > 0 || lesson?.attachment_url ? (
                         <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                          {(lesson.attachments || []).map((a, idx) => (
+                          {sortAttachments(lesson.attachments).map(({ a, i: idx }) => (
                             <div key={`${a.url}-${idx}`}>
                               {a.kind === 'image' || isImageUrl(a.url) ? (
                                 <img
