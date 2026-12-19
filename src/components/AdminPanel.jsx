@@ -5,6 +5,17 @@ import AppBar from './AppBar'
 import { Icon } from './Icon'
 import { navItems } from './BottomNav'
 
+/* Funções (linhas da matriz "Telas por função") */
+const ROLE_OPTIONS = [
+  ['admin', 'Administrador'],
+  ['pastor', 'Pastor'],
+  ['presbitero', 'Presbítero'],
+  ['diakono', 'Diácono'],
+  ['lider_celula', 'Líder de Célula'],
+  ['membro', 'Membro'],
+  ['visitante', 'Visitante'],
+]
+
 /* Administração de todas as telas — clique no ícone e abre a tela */
 const tiles = [
   { key: 'prayer', icon: 'prayer', label: 'Oração', desc: 'Pedidos de oração', path: '/admin/prayer' },
@@ -35,6 +46,9 @@ const AdminPanel = () => {
   const [allowed, setAllowed] = useState(false)
   const [vis, setVis] = useState({}) /* screen_key -> bool */
   const [visMsg, setVisMsg] = useState('')
+  const [roleVis, setRoleVis] = useState({}) /* role -> {screen_key: bool} */
+  const [selRole, setSelRole] = useState('membro')
+  const [rvMsg, setRvMsg] = useState('')
   const [widgets, setWidgets] = useState({}) /* widget_key -> bool (Home) */
   const [wOrder, setWOrder] = useState(
     homeWidgets.map((w) => w.key)
@@ -66,6 +80,19 @@ const AdminPanel = () => {
         const map = {}
         data.forEach((r) => { map[r.screen_key] = r.visible })
         setVis(map)
+      }
+
+      /* Telas por função */
+      const rres = await supabase
+        .from('role_screen_visibility')
+        .select('role, screen_key, visible')
+      if (!rres.error && rres.data) {
+        const rmap = {}
+        rres.data.forEach((r) => {
+          if (!rmap[r.role]) rmap[r.role] = {}
+          rmap[r.role][r.screen_key] = r.visible
+        })
+        setRoleVis(rmap)
       }
 
       /* Badges da Home */
@@ -125,6 +152,35 @@ const AdminPanel = () => {
       return
     }
     setVisMsg('Salvo.')
+  }
+
+  /* Telas por função: marca/desmarca tela pra uma função */
+  const toggleRoleScreen = async (screenKey, checked) => {
+    setRvMsg('')
+    const prev = roleVis[selRole]?.[screenKey]
+    setRoleVis({
+      ...roleVis,
+      [selRole]: { ...(roleVis[selRole] || {}), [screenKey]: checked },
+    })
+    const { error } = await supabase
+      .from('role_screen_visibility')
+      .upsert(
+        { role: selRole, screen_key: screenKey, visible: checked, updated_at: new Date().toISOString() },
+        { onConflict: 'role,screen_key' }
+      )
+    if (error) {
+      setRoleVis({
+        ...roleVis,
+        [selRole]: { ...(roleVis[selRole] || {}), [screenKey]: prev },
+      })
+      setRvMsg(
+        error.code === '42P01' || (error.message || '').includes('role_screen_visibility')
+          ? 'Rode CRIAR_ROLE_SCREEN_VISIBILITY.sql no Supabase.'
+          : `Erro: ${error.message}`
+      )
+      return
+    }
+    setRvMsg('Salvo.')
   }
 
   const toggleWidget = async (key, checked) => {
@@ -344,6 +400,59 @@ const AdminPanel = () => {
                 <span style={{ fontSize: 12, color: '#999', marginLeft: 'auto' }}>{item.path}</span>
               </label>
             ))}
+        </div>
+
+        <div className="panel" style={{ marginTop: 16 }}>
+          <div className="panel-title">Telas por função</div>
+          <p style={{ margin: '0 0 10px', fontSize: 13, color: '#666' }}>
+            Escolha a função e marque as telas que ela vê no menu inferior.
+            Vale pra todos os membros daquela função. Salva automaticamente.
+          </p>
+          {rvMsg && (
+            <div className={rvMsg === 'Salvo.' ? 'form-ok' : 'form-alert'} role="status">
+              {rvMsg}
+            </div>
+          )}
+
+          <div className="field" style={{ marginBottom: 8 }}>
+            <label htmlFor="rv-role">Função</label>
+            <select
+              id="rv-role"
+              value={selRole}
+              onChange={(e) => { setSelRole(e.target.value); setRvMsg('') }}
+            >
+              {ROLE_OPTIONS.map(([r, label]) => (
+                <option key={r} value={r}>{label}</option>
+              ))}
+            </select>
+          </div>
+
+          {navItems
+            .filter((item) => item.key !== 'home' && item.key !== 'admin')
+            .map((item) => (
+              <label
+                key={item.key}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '8px 0',
+                  borderBottom: '1px solid #f2f2f2',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={roleVis[selRole]?.[item.key] ?? item.requires.includes(selRole)}
+                  onChange={(e) => toggleRoleScreen(item.key, e.target.checked)}
+                />
+                <span style={{ fontWeight: 600, fontSize: 14 }}>{item.label}</span>
+                <span style={{ fontSize: 12, color: '#999', marginLeft: 'auto' }}>{item.path}</span>
+              </label>
+            ))}
+          <p style={{ margin: '10px 0 0', fontSize: 12, color: '#999' }}>
+            Home e Painel Admin ficam fixos (Home sempre; Painel Admin só pra Administrador).
+          </p>
         </div>
 
         <div className="panel" style={{ marginTop: 16 }}>

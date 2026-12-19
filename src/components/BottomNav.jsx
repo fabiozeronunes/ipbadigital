@@ -33,6 +33,7 @@ const BottomNav = ({showNotificationBanner}) => {
   const [role, setRole] = useState(null)
   const [perms, setPerms] = useState(null)
   const [visibility, setVisibility] = useState({}) /* screen_key -> bool */
+  const [roleVis, setRoleVis] = useState({}) /* role -> {screen_key: bool} */
   const [newAnn, setNewAnn] = useState(false) /* informativo novo não visto */
   const latestAnnRef = useRef(null)
 
@@ -105,6 +106,23 @@ const BottomNav = ({showNotificationBanner}) => {
     } catch (e) {
       console.error('Error fetching screen visibility:', e)
     }
+
+    /* Regras por função (Painel Admin → Telas por função) */
+    try {
+      const { data: rrows, error: rerr } = await supabase
+        .from('role_screen_visibility')
+        .select('role, screen_key, visible')
+      if (!rerr && rrows) {
+        const map = {}
+        rrows.forEach((r) => {
+          if (!map[r.role]) map[r.role] = {}
+          map[r.role][r.screen_key] = r.visible
+        })
+        setRoleVis(map)
+      }
+    } catch (e) {
+      console.error('Error fetching role screen visibility:', e)
+    }
   }
 
   useEffect(() => {
@@ -133,6 +151,9 @@ const BottomNav = ({showNotificationBanner}) => {
   const isAllowed = (item) => {
     if (item.key === 'home') return true
     if (item.key === 'admin') return role === 'admin'
+    /* Regra por função (Painel Admin) tem prioridade */
+    const rv = roleVis[role]?.[item.key]
+    if (rv !== undefined) return rv
     if (perms && perms[item.key] !== undefined) return !!perms[item.key]
     return item.requires.includes(role)
   }
