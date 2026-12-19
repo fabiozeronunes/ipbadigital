@@ -150,10 +150,14 @@ const BottomNav = ({showNotificationBanner}) => {
 
   const isAllowed = (item) => {
     if (item.key === 'home') return true
-    if (item.key === 'admin') return role === 'admin'
-    /* Regra por função (Painel Admin) tem prioridade */
+    /* Regra por função (Painel Admin) tem prioridade — inclusive pro Painel de Controle */
     const rv = roleVis[role]?.[item.key]
     if (rv !== undefined) return rv
+    /* Painel Admin: só administrador, salvo regra acima ou permissão do membro */
+    if (item.key === 'admin') {
+      if (perms && perms.admin !== undefined) return !!perms.admin
+      return role === 'admin'
+    }
     if (perms && perms[item.key] !== undefined) return !!perms[item.key]
     return item.requires.includes(role)
   }
@@ -161,6 +165,9 @@ const BottomNav = ({showNotificationBanner}) => {
   const items = role && role !== 'none'
     ? navItems.filter((item) => {
         if (item.key === 'home') return false
+        /* Regra por função vence o toggle global (regra específica > geral) */
+        const rv = roleVis[role]?.[item.key]
+        if (rv !== undefined) return rv
         /* Admin sempre vê tudo; demais seguem o toggle do Painel */
         if (role !== 'admin' && visibility[item.key] === false) return false
         return isAllowed(item)

@@ -60,11 +60,39 @@ const AdminPanel = () => {
   useEffect(() => {
     const check = async () => {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user || user.user_metadata?.function_role !== 'admin') {
+      if (!user) {
         navigate('/home')
         return
       }
-      setAllowed(true)
+      const myRole = user.user_metadata?.function_role || 'membro'
+      /* Administrador sempre entra */
+      if (myRole === 'admin') {
+        setAllowed(true)
+        return
+      }
+      /* Demais: regra "Telas por função" ou permissão individual do membro */
+      try {
+        const [{ data: rv }, { data: mem }] = await Promise.all([
+          supabase
+            .from('role_screen_visibility')
+            .select('visible')
+            .eq('role', myRole)
+            .eq('screen_key', 'admin')
+            .maybeSingle(),
+          supabase
+            .from('members')
+            .select('permissions')
+            .eq('id', user.id)
+            .maybeSingle(),
+        ])
+        if (rv?.visible || mem?.permissions?.admin) {
+          setAllowed(true)
+          return
+        }
+      } catch {
+        /* tabela ausente = sem regra = sem acesso */
+      }
+      navigate('/home')
     }
     check()
   }, [navigate])
@@ -405,8 +433,9 @@ const AdminPanel = () => {
         <div className="panel" style={{ marginTop: 16 }}>
           <div className="panel-title">Telas por função</div>
           <p style={{ margin: '0 0 10px', fontSize: 13, color: '#666' }}>
-            Escolha a função e marque as telas que ela vê no menu inferior.
-            Vale pra todos os membros daquela função. Salva automaticamente.
+            Escolha a função e marque as telas que ela vê no menu inferior —
+            incluindo o Painel de Controle. Vale pra todos os membros daquela função.
+            Salva automaticamente.
           </p>
           {rvMsg && (
             <div className={rvMsg === 'Salvo.' ? 'form-ok' : 'form-alert'} role="status">
@@ -428,7 +457,7 @@ const AdminPanel = () => {
           </div>
 
           {navItems
-            .filter((item) => item.key !== 'home' && item.key !== 'admin')
+            .filter((item) => item.key !== 'home')
             .map((item) => (
               <label
                 key={item.key}
@@ -451,7 +480,8 @@ const AdminPanel = () => {
               </label>
             ))}
           <p style={{ margin: '10px 0 0', fontSize: 12, color: '#999' }}>
-            Home e Painel Admin ficam fixos (Home sempre; Painel Admin só pra Administrador).
+            Home fica fixa (sempre visível). Marcar Painel Admin libera o Painel de Controle
+            praquela função — sem regra, só Administrador entra.
           </p>
         </div>
 
