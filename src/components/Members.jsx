@@ -23,7 +23,11 @@ const roleBadge = {
   visitante: 'badge-gray',
 }
 
-const ROLES = ['admin', 'pastor', 'presbitero', 'diakono', 'lider_celula', 'membro', 'visitante']
+/* Função: no cadastro/edição só administrador ou membro */
+const ROLE_OPTIONS = ['admin', 'membro']
+
+/* Cargos que sempre aparecem no select (mesmo sem seed no banco) */
+const CARGOS_COMUNS = ['Membro', 'Pastor', 'Presbítero', 'Diácono', 'Líder de Célula']
 
 const LEADER_ROLES = ['admin', 'pastor', 'presbitero', 'diakono']
 
@@ -552,10 +556,13 @@ const Members = () => {
               value={newMember.function_role}
               onChange={(e) => setNewMember({ ...newMember, function_role: e.target.value })}
             >
-              {ROLES.map((r) => (
+              {ROLE_OPTIONS.map((r) => (
                 <option key={r} value={r}>{roleLabels[r]}</option>
               ))}
             </select>
+            <small style={{ fontSize: '11px', color: '#666' }}>
+              Cargos como Pastor, Presbítero e Diácono são definidos no campo Cargo
+            </small>
           </div>
 
           <div className="field-row">
@@ -601,8 +608,8 @@ const Members = () => {
                 onChange={(e) => setNewMember({ ...newMember, cargo: e.target.value })}
               >
                 <option value="">Nenhum</option>
-                {cargos.map((c) => (
-                  <option key={c.id} value={c.name}>{c.name}</option>
+                {[...new Set([...CARGOS_COMUNS, ...cargos.map((c) => c.name)])].map((name) => (
+                  <option key={name} value={name}>{name}</option>
                 ))}
               </select>
             </div>
@@ -941,7 +948,13 @@ const Members = () => {
                             value={draft.function_role}
                             onChange={(e) => setDraft({ ...draft, function_role: e.target.value })}
                           >
-                            {ROLES.map((r) => (
+                            {/* valor atual (ex.: role antiga) entra na lista pra não sumir do select */}
+                            {!ROLE_OPTIONS.includes(draft.function_role) && (
+                              <option value={draft.function_role}>
+                                {roleLabels[draft.function_role] || draft.function_role}
+                              </option>
+                            )}
+                            {ROLE_OPTIONS.map((r) => (
                               <option key={r} value={r}>{roleLabels[r]}</option>
                             ))}
                           </select>
@@ -990,8 +1003,12 @@ const Members = () => {
                               onChange={(e) => setDraft({ ...draft, cargo: e.target.value })}
                             >
                               <option value="">Nenhum</option>
-                              {cargos.map((c) => (
-                                <option key={c.id} value={c.name}>{c.name}</option>
+                              {/* cargo atual entra na lista mesmo se não estiver no banco */}
+                              {draft.cargo && !CARGOS_COMUNS.includes(draft.cargo) && (
+                                <option value={draft.cargo}>{draft.cargo}</option>
+                              )}
+                              {[...new Set([...CARGOS_COMUNS, ...cargos.map((c) => c.name)])].map((name) => (
+                                <option key={name} value={name}>{name}</option>
                               ))}
                             </select>
                           </div>
