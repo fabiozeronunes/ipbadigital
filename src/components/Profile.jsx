@@ -21,6 +21,7 @@ const Profile = () => {
   /* Dados */
   const [name, setName] = useState('')
   const [role, setRole] = useState('membro')
+  const [memberCode, setMemberCode] = useState('')
   const [dataMsg, setDataMsg] = useState(null)
 
   /* Email */
@@ -48,6 +49,19 @@ const Profile = () => {
       setName(currentUser.user_metadata?.name || '')
       setRole(currentUser.user_metadata?.function_role || 'membro')
       setNewEmail(currentUser.email || '')
+
+      /* Código do membro (linha em members com id = user.id) */
+      try {
+        const { data: row } = await supabase
+          .from('members')
+          .select('code')
+          .eq('id', currentUser.id)
+          .maybeSingle()
+        if (row?.code) setMemberCode(row.code)
+      } catch (e) {
+        /* silencioso: pode não ter linha em members */
+      }
+
       setLoading(false)
     }
     load()
@@ -184,9 +198,16 @@ const Profile = () => {
           <div>
             <div className="profile-name">{name || 'Sem nome'}</div>
             <div className="profile-email">{user.email}</div>
-            <span className="badge badge-blue" style={{ marginTop: 6 }}>
-              {roleLabels[role] || role}
-            </span>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+              <span className="badge badge-blue">
+                {roleLabels[role] || role}
+              </span>
+              {memberCode && (
+                <span className="badge badge-purple" title="Seu código de membro">
+                  {memberCode}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

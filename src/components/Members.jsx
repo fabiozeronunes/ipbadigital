@@ -397,10 +397,28 @@ const Members = () => {
       if (error) {
         setError(error.message)
       } else if (hasNewPassword) {
-        // Senha nova fornecida — o frontend não tem a chave service_role,
-        // então o admin deve ir ao Supabase Dashboard → Auth → Usuários,
-        // selecionar o membro e clicar em "Redefinir senha"
-        setOk('Dados atualizados. Para definir a nova senha, acesse o Supabase Dashboard → Auth → Usuários → selecionar o membro → "Redefinir senha".')
+        /* Senha nova → aplica direto na conta Auth via API admin */
+        const { data: { session } } = await supabase.auth.getSession()
+        const res = await fetch('/api/reset-password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session?.access_token || ''}`,
+          },
+          body: JSON.stringify({
+            email: draft.email.trim(),
+            password: draft.novaSenha.trim(),
+          }),
+        })
+        const result = await res.json().catch(() => ({}))
+        if (!res.ok) {
+          setError(
+            [result.error, result.detail].filter(Boolean).join(' — ') ||
+              `Falha ao redefinir a senha (${res.status}).`
+          )
+          return
+        }
+        setOk(`Dados atualizados e senha de ${draft.name} redefinida com sucesso.`)
         cancelEdit()
         fetchMembers()
       } else {
@@ -808,6 +826,11 @@ const Members = () => {
                     </div>
 
                     <div className="item-meta">
+                      {member.code && (
+                        <span className="badge badge-purple" title="Código do membro">
+                          {member.code}
+                        </span>
+                      )}
                       <span>{member.email}</span>
                       {member.cellphone && waPhone(member.cellphone) && (
                         <a
