@@ -13,6 +13,12 @@ const roleLabels = {
   visitante: 'Visitante',
 }
 
+/* CEP: formata 00000-000 */
+const fmtCep = (v) => {
+  const d = String(v).replace(/\D/g, '').slice(0, 8)
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d
+}
+
 const Profile = () => {
   const navigate = useNavigate()
   const [user, setUser] = useState(null)
@@ -24,6 +30,21 @@ const Profile = () => {
   const [memberCode, setMemberCode] = useState('')
   const [memberCargo, setMemberCargo] = useState('')
   const [dataMsg, setDataMsg] = useState(null)
+
+  /* Cadastro editável pelo membro */
+  const [cellphone, setCellphone] = useState('')
+  const [birthDate, setBirthDate] = useState('')
+  const [cep, setCep] = useState('')
+  const [rua, setRua] = useState('')
+  const [numero, setNumero] = useState('')
+  const [bairro, setBairro] = useState('')
+  const [cidade, setCidade] = useState('')
+  const [estado, setEstado] = useState('')
+  const [cepStatus, setCepStatus] = useState('') /* '', loading, ok, notfound, error */
+
+  /* Cadastro somente admin (só exibição) */
+  const [memberSince, setMemberSince] = useState('')
+  const [ministry, setMinistry] = useState('')
 
   /* Email */
   const [newEmail, setNewEmail] = useState('')
@@ -51,15 +72,27 @@ const Profile = () => {
       setRole(currentUser.user_metadata?.function_role || 'membro')
       setNewEmail(currentUser.email || '')
 
-      /* Código e cargo do membro (linha em members com id = user.id) */
+      /* Cadastro completo do membro (linha em members com id = user.id) */
       try {
         const { data: row } = await supabase
           .from('members')
-          .select('code, cargo')
+          .select('code, cargo, cellphone, birth_date, member_since, ministry, cep, rua, numero, bairro, cidade, estado')
           .eq('id', currentUser.id)
           .maybeSingle()
-        if (row?.code) setMemberCode(row.code)
-        if (row?.cargo) setMemberCargo(row.cargo)
+        if (row) {
+          if (row.code) setMemberCode(row.code)
+          if (row.cargo) setMemberCargo(row.cargo)
+          setCellphone(row.cellphone || '')
+          setBirthDate(row.birth_date || '')
+          setMemberSince(row.member_since || '')
+          setMinistry(row.ministry || '')
+          setCep(fmtCep(row.cep || ''))
+          setRua(row.rua || '')
+          setNumero(row.numero || '')
+          setBairro(row.bairro || '')
+          setCidade(row.cidade || '')
+          setEstado(row.estado || '')
+        }
       } catch (e) {
         /* silencioso: pode não ter linha em members */
       }
@@ -70,6 +103,32 @@ const Profile = () => {
   }, [navigate])
 
   /* ===== Dados ===== */
+  /* Preenche endereço automaticamente pelo CEP (ViaCEP) */
+  const onCepChange = (raw) => {
+    const formatted = fmtCep(raw)
+    setCep(formatted)
+    const digits = formatted.replace(/\D/g, '')
+    if (digits.length === 8) {
+      setCepStatus('loading')
+      fetch(`https://viacep.com.br/ws/${digits}/json/`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.erro) {
+            setCepStatus('notfound')
+            return
+          }
+          setCepStatus('ok')
+          setRua(data.logradouro || '')
+          setBairro(data.bairro || '')
+          setCidade(data.localidade || '')
+          setEstado(data.uf || '')
+        })
+        .catch(() => setCepStatus('error'))
+    } else {
+      setCepStatus('')
+    }
+  }
+
   const saveData = async (e) => {
     e.preventDefault()
     setDataMsg(null)
@@ -83,11 +142,31 @@ const Profile = () => {
       return
     }
 
-    /* Espelha na tabela members, se existir linha do usuário */
-    try {
-      await supabase.from('members').update({ name }).eq('id', user.id)
-    } catch (e) {
-      /* silencioso: tabela members pode não ter linha do usuário */
+    /* Espelha o cadastro na tabela members (exige PERMITIR_EDICAO_PERFIL.sql) */
+    const { error: upErr } = await supabase
+      .from('members')
+      .update({
+        name,
+        cellphone,
+        birth_date: birthDate || null,
+        cep,
+        rua,
+        numero,
+        bairro,
+        cidade,
+        estado,
+      })
+      .eq('id', user.id)
+
+    if (upErr) {
+      setDataMsg({
+        type: 'error',
+        text: 'Nome salvo, mas o cadastro não atualizou: ' + upErr.message +
+          (upErr.code === '42501' || /row-level security|permission/i.test(upErr.message || '')
+            ? ' — rode PERMITIR_EDICAO_PERFIL.sql no Supabase.'
+            : ''),
+      })
+      return
     }
 
     setDataMsg({ type: 'ok', text: 'Dados atualizados com sucesso.' })
@@ -237,6 +316,117 @@ const Profile = () => {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="pf-cell">Celular / WhatsApp</label>
+            <input
+              id="pf-cell"
+              type="text"
+              placeholder="(xx) 9xxxx-xxxx"
+              value={cellphone}
+              onChange={(e) => setCellphone(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="pf-birth">Data de nascimento</label>
+            <input
+              id="pf-birth"
+              type="date"
+              value={birthDate}
+              onChange={(e) => setBirthDate(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="pf-cep">CEP</label>
+            <input
+              id="pf-cep"
+              type="text"
+              inputMode="numeric"
+              placeholder="00000-000"
+              maxLength={9}
+              value={cep}
+              onChange={(e) => onCepChange(e.target.value)}
+            />
+            {cepStatus === 'loading' && <small style={{ fontSize: '11px', color: '#666' }}>Buscando endereço...</small>}
+            {cepStatus === 'notfound' && <small style={{ fontSize: '11px', color: '#b00' }}>CEP não encontrado</small>}
+            {cepStatus === 'error' && <small style={{ fontSize: '11px', color: '#b00' }}>Falha na busca do CEP</small>}
+          </div>
+
+          <div className="field">
+            <label htmlFor="pf-rua">Rua</label>
+            <input
+              id="pf-rua"
+              type="text"
+              value={rua}
+              onChange={(e) => setRua(e.target.value)}
+            />
+          </div>
+
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor="pf-numero">Número</label>
+              <input
+                id="pf-numero"
+                type="text"
+                value={numero}
+                onChange={(e) => setNumero(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="pf-bairro">Bairro</label>
+              <input
+                id="pf-bairro"
+                type="text"
+                value={bairro}
+                onChange={(e) => setBairro(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor="pf-cidade">Cidade</label>
+              <input
+                id="pf-cidade"
+                type="text"
+                value={cidade}
+                onChange={(e) => setCidade(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="pf-estado">Estado</label>
+              <input
+                id="pf-estado"
+                type="text"
+                maxLength={2}
+                placeholder="RJ"
+                value={estado}
+                onChange={(e) => setEstado(e.target.value.toUpperCase())}
+              />
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="pf-since">Membro desde (somente admin altera)</label>
+            <input
+              id="pf-since"
+              type="date"
+              value={memberSince}
+              disabled
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="pf-ministry">Ministério (somente admin altera)</label>
+            <input
+              id="pf-ministry"
+              type="text"
+              value={ministry || 'Nenhum'}
+              disabled
             />
           </div>
 
