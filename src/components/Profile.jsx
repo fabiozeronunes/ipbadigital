@@ -22,6 +22,7 @@ const Profile = () => {
   const [name, setName] = useState('')
   const [role, setRole] = useState('membro')
   const [memberCode, setMemberCode] = useState('')
+  const [memberCargo, setMemberCargo] = useState('')
   const [dataMsg, setDataMsg] = useState(null)
 
   /* Email */
@@ -50,14 +51,15 @@ const Profile = () => {
       setRole(currentUser.user_metadata?.function_role || 'membro')
       setNewEmail(currentUser.email || '')
 
-      /* Código do membro (linha em members com id = user.id) */
+      /* Código e cargo do membro (linha em members com id = user.id) */
       try {
         const { data: row } = await supabase
           .from('members')
-          .select('code')
+          .select('code, cargo')
           .eq('id', currentUser.id)
           .maybeSingle()
         if (row?.code) setMemberCode(row.code)
+        if (row?.cargo) setMemberCargo(row.cargo)
       } catch (e) {
         /* silencioso: pode não ter linha em members */
       }
@@ -202,6 +204,11 @@ const Profile = () => {
               <span className="badge badge-blue">
                 {roleLabels[role] || role}
               </span>
+              {memberCargo && (
+                <span className="badge badge-gray" title="Seu cargo">
+                  {memberCargo}
+                </span>
+              )}
               {memberCode && (
                 <span className="badge badge-purple" title="Seu código de membro">
                   {memberCode}
@@ -236,6 +243,22 @@ const Profile = () => {
           <div className="field">
             <label htmlFor="pf-role">Função (somente admin altera)</label>
             <input id="pf-role" type="text" value={roleLabels[role] || role} disabled />
+            <small style={{ fontSize: '11px', color: '#666' }}>
+              Para trocar, o admin altera em Painel → Membros → Editar
+            </small>
+          </div>
+
+          <div className="field">
+            <label htmlFor="pf-cargo">Cargo (somente admin altera)</label>
+            <input
+              id="pf-cargo"
+              type="text"
+              value={memberCargo || 'Nenhum'}
+              disabled
+            />
+            <small style={{ fontSize: '11px', color: '#666' }}>
+              Presbítero, Diácono, Pastor... ficam aqui — a Função é só Administrador ou Membro
+            </small>
           </div>
 
           <button type="submit" className="btn btn-block">Salvar Dados</button>
