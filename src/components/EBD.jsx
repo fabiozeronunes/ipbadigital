@@ -359,6 +359,41 @@ const EBD = () => {
     }))
   }
 
+  /* Excluir anexo gravado na aula (imagem, arquivo ou áudio) */
+  const deleteAttachment = async (lesson, idx) => {
+    if (!isLeader) return
+    const att = (lesson.attachments || [])[idx]
+    if (!att) return
+    if (!window.confirm(`Excluir ${att.name || 'este anexo'} da aula ${lesson.lesson_number}?`)) return
+    const next = (lesson.attachments || []).filter((_, i) => i !== idx)
+    const { error } = await supabase
+      .from('ebd_lessons')
+      .update({ attachments: next })
+      .eq('id', lesson.id)
+    if (error) {
+      setError(`Erro ao excluir: ${error.message}`)
+      return
+    }
+    setOk('Anexo excluído.')
+    load()
+  }
+
+  /* Excluir anexo legado (attachment_url) */
+  const deleteLegacyAttachment = async (lesson) => {
+    if (!isLeader) return
+    if (!window.confirm(`Excluir o anexo da aula ${lesson.lesson_number}?`)) return
+    const { error } = await supabase
+      .from('ebd_lessons')
+      .update({ attachment_url: null })
+      .eq('id', lesson.id)
+    if (error) {
+      setError(`Erro ao excluir: ${error.message}`)
+      return
+    }
+    setOk('Anexo excluído.')
+    load()
+  }
+
   const isImageUrl = (url) => /\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(url)
   const isAudioUrl = (url) => /\.(mp3|wav|ogg|m4a|aac|flac)(\?|$)/i.test(url)
 
@@ -698,18 +733,30 @@ const EBD = () => {
                                   {a.name || `Ver anexo da aula ${number}`}
                                 </a>
                               ) : null}
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-small"
-                                style={{ marginTop: 6, alignSelf: 'flex-start' }}
-                                onClick={() => downloadAttachment(a.url, a.name || `aula-${number}-anexo`)}
-                              >
-                                ⬇ Baixar {a.kind === 'image' || isImageUrl(a.url) ? 'imagem' : a.kind === 'audio' || isAudioUrl(a.url) ? 'áudio' : 'arquivo'}
-                              </button>
+                              <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-small"
+                                  onClick={() => downloadAttachment(a.url, a.name || `aula-${number}-anexo`)}
+                                >
+                                  ⬇ Baixar {a.kind === 'image' || isImageUrl(a.url) ? 'imagem' : a.kind === 'audio' || isAudioUrl(a.url) ? 'áudio' : 'arquivo'}
+                                </button>
+                                {isLeader && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-small"
+                                    style={{ color: '#c0392b', borderColor: '#e8c4c0' }}
+                                    onClick={() => deleteAttachment(lesson, idx)}
+                                    aria-label={`Excluir ${a.name || 'anexo'} da aula ${number}`}
+                                  >
+                                    🗑 Excluir
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           ))}
                           {!lesson.attachments?.length && lesson.attachment_url && (
-                            <>
+                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                               <a href={lesson.attachment_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13 }}>
                                 Ver anexo da aula {number}
                               </a>
@@ -721,7 +768,18 @@ const EBD = () => {
                               >
                                 ⬇ Baixar anexo
                               </button>
-                            </>
+                              {isLeader && (
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-small"
+                                  style={{ color: '#c0392b', borderColor: '#e8c4c0', marginTop: 6 }}
+                                  onClick={() => deleteLegacyAttachment(lesson)}
+                                  aria-label={`Excluir anexo da aula ${number}`}
+                                >
+                                  🗑 Excluir
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
                       ) : null}
