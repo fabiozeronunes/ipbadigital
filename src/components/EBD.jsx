@@ -359,8 +359,35 @@ const EBD = () => {
     }))
   }
 
-  /* Excluir anexo gravado na aula (imagem, arquivo ou áudio) */
-  const deleteAttachment = async (lesson, idx) => {
+  /* Adicionar mais anexo (imagem, arquivo, áudio) a uma aula já cadastrada */
+  const attachToLesson = async (lesson, kind, file) => {
+    if (!file || !isLeader) return
+    setError('')
+    setOk('')
+    setUploading(true)
+    try {
+      const att = await uploadToStorage(file, kind)
+      const next = [...(lesson.attachments || []), att]
+      const { error } = await supabase
+        .from('ebd_lessons')
+        .update({ attachments: next })
+        .eq('id', lesson.id)
+      if (error) throw error
+      setOk(`Anexo adicionado à aula ${lesson.lesson_number}.`)
+      load()
+    } catch (err) {
+      const msg = err?.message || String(err)
+      setError(
+        msg.includes('row-level security') || msg.includes('policy')
+          ? 'Permissão negada. Rode CRIAR_EBD_ATTACHMENT.sql no Supabase.'
+          : `Erro no upload: ${msg}`
+      )
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  /* Excluir anexo gravado na aula (imagem, arquivo ou áudio) */  const deleteAttachment = async (lesson, idx) => {
     if (!isLeader) return
     const att = (lesson.attachments || [])[idx]
     if (!att) return
@@ -706,6 +733,41 @@ const EBD = () => {
 
                       {lesson?.notes && (
                         <p className="item-desc" style={{ margin: '6px 0 0' }}>{lesson.notes}</p>
+                      )}
+
+                      {isLeader && lesson && (
+                        <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                          <label className="btn btn-ghost btn-small" style={{ cursor: 'pointer', margin: 0 }}>
+                            {uploading ? 'Enviando...' : '＋ Imagem'}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              style={{ display: 'none' }}
+                              disabled={uploading}
+                              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; attachToLesson(lesson, 'image', f) }}
+                            />
+                          </label>
+                          <label className="btn btn-ghost btn-small" style={{ cursor: 'pointer', margin: 0 }}>
+                            {uploading ? 'Enviando...' : '＋ Arquivo'}
+                            <input
+                              type="file"
+                              accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip"
+                              style={{ display: 'none' }}
+                              disabled={uploading}
+                              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; attachToLesson(lesson, 'file', f) }}
+                            />
+                          </label>
+                          <label className="btn btn-ghost btn-small" style={{ cursor: 'pointer', margin: 0 }}>
+                            {uploading ? 'Enviando...' : '＋ Áudio'}
+                            <input
+                              type="file"
+                              accept="audio/*"
+                              style={{ display: 'none' }}
+                              disabled={uploading}
+                              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; attachToLesson(lesson, 'audio', f) }}
+                            />
+                          </label>
+                        </div>
                       )}
 
                       {(lesson?.attachments || []).length > 0 || lesson?.attachment_url ? (
