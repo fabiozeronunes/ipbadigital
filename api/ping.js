@@ -45,6 +45,14 @@ export default async function handler(req, res) {
       headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY || '' },
     })
     out.serviceKeyStatus = r.status
+    /* Lista de tabelas expostas (OpenAPI) */
+    try {
+      const spec = await r.json()
+      out.tables = Object.keys(spec.paths || {})
+        .map((p) => p.replace(/^\//, ''))
+        .filter((t) => !t.includes('/'))
+        .sort()
+    } catch { /* corpo não-JSON */ }
   } catch (e) {
     out.serviceKeyErr = String(e?.message || e)
   }
@@ -80,6 +88,38 @@ export default async function handler(req, res) {
     out.recentDonations = await r.json()
   } catch (e) {
     out.donationsErr = String(e?.message || e)
+  }
+
+  /* 6) Contagens por tabela (service key ignora RLS) */
+  try {
+    const base = 'https://qwbeumgbwknmzeoxnrvz.supabase.co/rest/v1'
+    const headers = { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY || '' }
+    const counts = {}
+    for (const t of ['members', 'announcements', 'screen_visibility', 'role_screen_visibility', 'donations', 'cargos', 'ministries', 'cells', 'ebd_attendance', 'prayer_requests', 'contributions', 'events']) {
+      try {
+        const h = await fetch(`${base}/${t}?select=id`, {
+          method: 'HEAD',
+          headers: { ...headers, Prefer: 'count=exact' },
+        })
+        counts[t] = h.status === 200 ? h.headers.get('content-range') : `status ${h.status}`
+      } catch (e) {
+        counts[t] = `err ${e?.message || e}`
+      }
+    }
+    out.counts = counts
+    const r = await fetch(
+      `${base}/members?select=id,code,email,function_role&order=created_at.asc&limit=50`,
+      { headers }
+    )
+    out.membersStatus = r.status
+    const body = await r.text()
+    try {
+      out.members = JSON.parse(body)
+    } catch {
+      out.membersBody = body.slice(0, 300)
+    }
+  } catch (e) {
+    out.membersErr = String(e?.message || e)
   }
 
   res.status(200).json(out)

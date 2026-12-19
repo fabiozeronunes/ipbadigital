@@ -326,9 +326,15 @@ const Members = () => {
       } else {
         setNewMember({ ...emptyMember })
         setCepStatus('')
-        setOk(linkedExisting
+        /* Conta já existia → função antiga pode continuar no Auth; sincroniza */
+        let roleErr = ''
+        if (linkedExisting) {
+          roleErr = await syncAuthRole(newMember.email, newMember.function_role)
+        }
+        setOk((linkedExisting
           ? 'Cadastro vinculado à conta de acesso existente — membro já pode entrar.'
-          : 'Membro adicionado. Conta liberada para login — sem confirmação de email.')
+          : 'Membro adicionado. Conta liberada para login — sem confirmação de email.') +
+          (roleErr ? ` Atenção: função no acesso não sincronizou — ${roleErr}` : ''))
         fetchMembers()
       }
     } catch (err) {
@@ -369,6 +375,32 @@ const Members = () => {
     setDraft(null)
   }
 
+  /* Sincroniza function_role na conta Auth — menu e gates leem
+     auth.user_metadata.function_role, não a tabela members */
+  const syncAuthRole = async (email, fnRole) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/set-role', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session?.access_token || ''}`,
+        },
+        body: JSON.stringify({ email: String(email).trim(), function_role: fnRole }),
+      })
+      if (!res.ok) {
+        const result = await res.json().catch(() => ({}))
+        return (
+          [result.error, result.detail].filter(Boolean).join(' — ') ||
+          `Falha ao sincronizar função (${res.status}).`
+        )
+      }
+      return ''
+    } catch (err) {
+      return `Falha ao sincronizar função: ${err.message}`
+    }
+  }
+
   const saveEdit = async (e) => {
     e.preventDefault()
     setError('')
@@ -400,35 +432,47 @@ const Members = () => {
 
       if (error) {
         setError(error.message)
-      } else if (hasNewPassword) {
-        /* Senha nova → aplica direto na conta Auth via API admin */
-        const { data: { session } } = await supabase.auth.getSession()
-        const res = await fetch('/api/reset-password', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${session?.access_token || ''}`,
-          },
-          body: JSON.stringify({
-            email: draft.email.trim(),
-            password: draft.novaSenha.trim(),
-          }),
-        })
-        const result = await res.json().catch(() => ({}))
-        if (!res.ok) {
-          setError(
-            [result.error, result.detail].filter(Boolean).join(' — ') ||
-              `Falha ao redefinir a senha (${res.status}).`
-          )
-          return
-        }
-        setOk(`Dados atualizados e senha de ${draft.name} redefinida com sucesso.`)
-        cancelEdit()
-        fetchMembers()
       } else {
-        setOk('Dados do membro atualizados.')
-        cancelEdit()
-        fetchMembers()
+        /* Função nova → sincroniza na conta Auth (senão menu continua antigo) */
+        const roleErr = await syncAuthRole(draft.email, draft.function_role)
+
+        if (hasNewPassword) {
+          /* Senha nova → aplica direto na conta Auth via API admin */
+          const { data: { session } } = await supabase.auth.getSession()
+          const res = await fetch('/api/reset-password', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${session?.access_token || ''}`,
+            },
+            body: JSON.stringify({
+              email: draft.email.trim(),
+              password: draft.novaSenha.trim(),
+            }),
+          })
+          const result = await res.json().catch(() => ({}))
+          if (!res.ok) {
+            setError(
+              [result.error, result.detail].filter(Boolean).join(' — ') ||
+                `Falha ao redefinir a senha (${res.status}).`
+            )
+            return
+          }
+          setOk(
+            `Dados atualizados e senha de ${draft.name} redefinida com sucesso.` +
+            (roleErr ? ` Atenção: função no acesso não sincronizou — ${roleErr}` : '')
+          )
+          cancelEdit()
+          fetchMembers()
+        } else {
+          setOk(
+            roleErr
+              ? `Dados atualizados, mas a função no acesso não sincronizou — ${roleErr}`
+              : 'Dados do membro atualizados e função sincronizada no acesso.'
+          )
+          cancelEdit()
+          fetchMembers()
+        }
       }
     } catch (err) {
       console.error('Erro ao salvar edição:', err)
