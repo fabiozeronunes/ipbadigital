@@ -1615,11 +1615,17 @@ a.btn {
   stroke: #2f9e6e;
 }
 
-/* Hover do item com aviso: mantém verde, sem trocar pra azul */
+/* Hover do item com aviso: verde mais escuro, bem visível */
 .tab-nav--pulse:hover,
 .tab-nav--pulse:focus-visible {
-  animation: tab-pulse-green 3s ease-in-out infinite;
-  color: #1c7a4f;
+  animation: none;
+  background: rgba(47, 158, 110, 0.55);
+  color: #0d3f27;
+}
+
+.tab-nav--pulse:hover svg,
+.tab-nav--pulse:focus-visible svg {
+  stroke: #0d3f27;
 }
 
 /* ===== FIM PULSE ANIMATION ===== */
