@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import AppBar from './AppBar'
-import { DEFAULT_SETTINGS, fetchAppSettings, applyHeaderBg, applyFooterBg } from '../settings'
+import { DEFAULT_SETTINGS, fetchAppSettings, applyHeaderBg, applyFooterBg, applyFontColor } from '../settings'
 
 /* ===== DADOS IGREJA (Painel de Controle → tile "Dados Igreja") =====
    Logomarca, cor do cabeçalho e dados da igreja (rodapé da Home). */
@@ -33,6 +33,11 @@ const ChurchSettings = () => {
     }
     check()
   }, [navigate])
+
+  /* Aplica cor da fonte sempre que mudar */
+  useEffect(() => {
+    applyFontColor(appSet.footer_font)
+  }, [appSet.footer_font])
 
   /* Logo: sobe em imagens-evento/home-banners/ (policy já permite) */
   const uploadLogo = async (file) => {
