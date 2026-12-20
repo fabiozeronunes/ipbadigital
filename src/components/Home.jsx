@@ -554,37 +554,17 @@ const Home = () => {
                         <h4 className="item-title" style={{ margin: 0, fontSize: 13, color: '#173541' }}>
                           {ev.title}
                         </h4>
-                        <div style={{ fontSize: 10, color: '#555' }}>
-                          {ev.date && (
-                            <span>
-                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                                <line x1="16" y1="2" x2="16" y2="10" />
-                                <line x1="16" y1="14" x2="16" y2="22" />
-                              </svg>
-                              {new Date(ev.event_date).toLocaleDateString('pt-BR', {
-                                day: '2-digit',
-                                month: '2-digit',
-                                year: 'numeric',
-                              })}
-                            </span>
-                          )}
-                          {ev.location && <span style={{ marginLeft: 6 }}>• {ev.location}</span>}
-                        </div>
+                        {ev.location && (
+                          <div style={{ fontSize: 10, color: '#555' }}>
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: -1 }}>
+                              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z" />
+                              <circle cx="12" cy="10" r="3" />
+                            </svg>{' '}
+                            {ev.location}
+                          </div>
+                        )}
                       </div>
                       <span className="badge badge-green">Próximo</span>
-                    </div>
-                    <div className="item-meta">
-                      <span>
-                        {new Date(ev.event_date).toLocaleString('pt-BR', {
-                          day: '2-digit',
-                          month: '2-digit',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
-                      {ev.location && <span>Local: {ev.location}</span>}
                     </div>
                     {ev.location && (
                       <div className="item-actions">
