@@ -724,7 +724,7 @@ const Home = () => {
             }}
           >
             {appSet.church_name && (
-              <div style={{ fontWeight: 700, color: '#173541', fontSize: 13 }}>
+              <div style={{ fontWeight: 700, fontSize: 13 }}>
                 {appSet.church_name}
               </div>
             )}
