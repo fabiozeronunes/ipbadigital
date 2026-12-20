@@ -20,6 +20,7 @@ import Studies from './components/Studies'
 import VerseOfDay from './components/VerseOfDay'
 import BottomNav from './components/BottomNav'
 import Donations from './components/Donations'
+import Jobs from './components/Jobs'
 
 /* Telas logadas: conteúdo + menu inferior fixo em todas */
 function AppLayout() {
@@ -66,6 +67,7 @@ function App() {
           <Route path="/ebd" element={<EBD />} />
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/admin/announcements" element={<Announcements adminView />} />
+          <Route path="/vagas" element={<Jobs />} />
         </Route>
       </Routes>
     </Router>

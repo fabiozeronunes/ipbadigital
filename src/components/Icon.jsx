@@ -148,6 +148,12 @@ const paths = {
       <path d="M7 16v-5M12 16V8M17 16v-9" />
     </>
   ),
+  vagas: (
+    <>
+      <rect x="2" y="7" width="20" height="14" rx="2" />
+      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+    </>
+  ),
   book: (
     <>
       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
