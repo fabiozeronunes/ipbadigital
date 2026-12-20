@@ -674,12 +674,11 @@ const AdminPanel = () => {
           })}
         </div>
 
-        {/* ===== AJUSTES DA APP ===== */}
+        {/* ===== AJUSTES DA APP: LOGO + CABEÇALHO ===== */}
         <div className="panel" style={{ marginTop: 16 }}>
-          <div className="panel-title">Logomarca, Cabeçalho e Dados da Igreja</div>
+          <div className="panel-title">Logomarca e Cabeçalho</div>
           <p style={{ margin: '0 0 10px', fontSize: 13, color: '#666' }}>
-            A logo aparece no topo da Home, a cor no cabeçalho de todas as telas e os dados
-            da igreja no rodapé da Home.
+            A logo aparece no topo da Home e a cor no cabeçalho de todas as telas.
           </p>
           {asMsg && (
             <div className={asMsg.includes('Erro') || asMsg.includes('Rode') ? 'form-alert' : 'form-ok'} role="status">
@@ -757,6 +756,23 @@ const AdminPanel = () => {
             </div>
             <small className="field-hint">Padrão #22373f (azul escuro).</small>
           </div>
+
+          <button type="button" className="btn" onClick={saveAppSettings}>
+            Salvar ajustes
+          </button>
+        </div>
+
+        {/* ===== AJUSTES DA APP: DADOS DA IGREJA ===== */}
+        <div className="panel" style={{ marginTop: 16 }}>
+          <div className="panel-title">Dados da Igreja</div>
+          <p style={{ margin: '0 0 10px', fontSize: 13, color: '#666' }}>
+            Aparecem no rodapé da Home.
+          </p>
+          {asMsg && (
+            <div className={asMsg.includes('Erro') || asMsg.includes('Rode') ? 'form-alert' : 'form-ok'} role="status">
+              {asMsg}
+            </div>
+          )}
 
           {/* Dados da igreja */}
           <div className="field-row">
