@@ -16,9 +16,17 @@ const emptyForm = {
   local: '',
   horario: '',
   tipo_servico: '',
-  beneficios: '',
+  beneficios: [], /* tags: ["Vale transporte", "Refeição"] */
   contato_whatsapp: '',
 }
+
+/* Texto salvo (coluna text) <-> tags */
+const tagsToText = (tags) => tags.join(', ')
+const textToTags = (text) =>
+  String(text || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
 
 /* Filtro da lista: tipo de vaga + tipo de contratação */
 const FILTROS = [
@@ -59,6 +67,7 @@ const Jobs = () => {
   const [form, setForm] = useState(emptyForm)
   const [editId, setEditId] = useState(null)
   const [filtro, setFiltro] = useState('') /* '' = todas */
+  const [tagDraft, setTagDraft] = useState('') /* digitação da tag de benefício */
   const [isLeader, setIsLeader] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [myMemberId, setMyMemberId] = useState(null)
@@ -165,7 +174,10 @@ const Jobs = () => {
       }
 
       if (editId) {
-        const { error } = await supabase.from('jobs').update(form).eq('id', editId)
+        const { error } = await supabase
+          .from('jobs')
+          .update({ ...form, beneficios: tagsToText(form.beneficios) })
+          .eq('id', editId)
         if (error) throw error
         setOk('Vaga atualizada.')
         setEditId(null)
@@ -174,7 +186,7 @@ const Jobs = () => {
         const status = isLeader ? 'aprovado' : 'pendente'
         const { error } = await supabase
           .from('jobs')
-          .insert([{ ...form, member_id: memberId, status }])
+          .insert([{ ...form, beneficios: tagsToText(form.beneficios), member_id: memberId, status }])
         if (error) throw error
         setOk(
           isLeader
@@ -184,6 +196,7 @@ const Jobs = () => {
       }
 
       setForm(emptyForm)
+      setTagDraft('')
       fetchJobs()
     } catch (err) {
       jobError(err, editId ? 'atualizar' : 'cadastrar')
@@ -227,15 +240,33 @@ const Jobs = () => {
       local: job.local || '',
       horario: job.horario || '',
       tipo_servico: job.tipo_servico || '',
-      beneficios: job.beneficios || '',
+      beneficios: textToTags(job.beneficios),
       contato_whatsapp: job.contato_whatsapp || '',
     })
+    setTagDraft('')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const cancelEdit = () => {
     setEditId(null)
     setForm(emptyForm)
+    setTagDraft('')
+  }
+
+  /* Tags de benefício: Enter ou vírgula adiciona; × remove */
+  const addTag = (raw) => {
+    const t = String(raw || '').trim().replace(/,$/, '')
+    if (!t) return
+    setForm((f) =>
+      f.beneficios.some((b) => b.toLowerCase() === t.toLowerCase())
+        ? f
+        : { ...f, beneficios: [...f.beneficios, t] }
+    )
+    setTagDraft('')
+  }
+
+  const removeTag = (i) => {
+    setForm((f) => ({ ...f, beneficios: f.beneficios.filter((_, idx) => idx !== i) }))
   }
 
   return (
@@ -318,13 +349,59 @@ const Jobs = () => {
           </div>
 
           <div className="field">
-            <label htmlFor="job-beneficios">Benefícios</label>
+            <label htmlFor="job-beneficios">Benefícios (tags)</label>
+            <small className="field-hint" style={{ display: 'block', marginBottom: 6 }}>
+              Digite e aperte Enter ou vírgula para adicionar. Cada tag vira uma badge na vaga.
+            </small>
+
+            {form.beneficios.length > 0 && (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                {form.beneficios.map((b, i) => (
+                  <span
+                    key={`${b}-${i}`}
+                    className="badge badge-green"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4, paddingRight: 4 }}
+                  >
+                    {b}
+                    <button
+                      type="button"
+                      onClick={() => removeTag(i)}
+                      aria-label={`Remover benefício ${b}`}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: 'inherit',
+                        cursor: 'pointer',
+                        fontSize: 13,
+                        lineHeight: 1,
+                        padding: '0 2px',
+                      }}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
             <input
               id="job-beneficios"
               type="text"
-              placeholder="Ex: Vale transporte, refeição..."
-              value={form.beneficios}
-              onChange={(e) => setForm({ ...form, beneficios: e.target.value })}
+              placeholder="Ex: Vale transporte"
+              value={tagDraft}
+              onChange={(e) => {
+                const v = e.target.value
+                if (v.endsWith(',')) addTag(v.slice(0, -1))
+                else setTagDraft(v)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  addTag(tagDraft)
+                } else if (e.key === 'Backspace' && !tagDraft && form.beneficios.length > 0) {
+                  removeTag(form.beneficios.length - 1)
+                }
+              }}
             />
           </div>
 
@@ -419,8 +496,14 @@ const Jobs = () => {
                       <div><Icon name="mapPin" width="13" height="13" /> {job.local}</div>
                     )}
                     {job.horario && <div>Horário: {job.horario}</div>}
-                    {job.beneficios && <div>Benefícios: {job.beneficios}</div>}
                   </div>
+                  {job.beneficios && (
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                      {textToTags(job.beneficios).map((b) => (
+                        <span key={b} className="badge badge-green">{b}</span>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="item-meta">
                     <span>
