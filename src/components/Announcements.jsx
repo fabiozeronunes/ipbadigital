@@ -49,9 +49,22 @@ const Announcements = ({ adminView = false }) => {
   const [cargosList, setCargosList] = useState([])
   const [imgUploading, setImgUploading] = useState(false)
   const [meCargo, setMeCargo] = useState('')
+  const [showAll, setShowAll] = useState(false) /* lista completa só em "Ver todos" */
 
   /* Gestão de informativos: somente admin na área admin */
   const canManage = adminView && role === 'admin'
+
+  /* Ao abrir/reabrir a tela: mostra só o último informativo */
+  useEffect(() => {
+    if (location.pathname === '/announcements' || adminView) setShowAll(false)
+  }, [location.pathname, adminView])
+
+  /* Clique no item do menu (mesma rota) → volta a mostrar só o último */
+  useEffect(() => {
+    const reset = () => setShowAll(false)
+    window.addEventListener('ipba:menu-click', reset)
+    return () => window.removeEventListener('ipba:menu-click', reset)
+  }, [])
 
   /* Visibilidade: admin vê tudo; membro vê publicado + da sua função/cargo */
   const isAdmin = role === 'admin'
@@ -666,8 +679,9 @@ const Announcements = ({ adminView = false }) => {
               <p>{canManage ? 'Publice o primeiro usando o formulário acima.' : 'Volte em breve.'}</p>
             </div>
           ) : (
+            <>
             <div className="list">
-              {visibleAnns.map((ann) => (
+              {(showAll ? visibleAnns : visibleAnns.slice(0, 1)).map((ann) => (
                 <article className="item" key={ann.id}>
                   <div className="item-head">
                     <h4 className="item-title">{ann.title}</h4>
@@ -917,6 +931,19 @@ const Announcements = ({ adminView = false }) => {
                 </article>
               ))}
             </div>
+
+            {visibleAnns.length > 1 && (
+              <div style={{ marginTop: 14, textAlign: 'center' }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setShowAll((v) => !v)}
+                >
+                  {showAll ? 'Ver menos' : `Ver todos (${visibleAnns.length})`}
+                </button>
+              </div>
+            )}
+            </>
           )}
         </section>
       </main>

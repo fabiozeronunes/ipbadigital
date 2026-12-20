@@ -278,7 +278,11 @@ const BottomNav = ({showNotificationBanner}) => {
                   (location.pathname === item.path ? 'tab-nav active' : 'tab-nav')
                   + (showBadge ? ' tab-nav--pulse' : '')
                 }
-                onClick={() => navigate(item.path)}
+                onClick={() => {
+                  navigate(item.path)
+                  /* mesma rota não remonta: avisa a tela pra resetar "Ver todos" */
+                  window.dispatchEvent(new Event('ipba:menu-click'))
+                }}
                 aria-current={location.pathname === item.path ? 'page' : undefined}
               >
                 <Icon name={item.icon} />
