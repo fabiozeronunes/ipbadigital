@@ -283,7 +283,6 @@ const BottomNav = ({showNotificationBanner}) => {
               >
                 <Icon name={item.icon} />
                 <span>{item.label}</span>
-                {showBadge && <span className="pulse-badge" />}
               </button>
               )
             })}

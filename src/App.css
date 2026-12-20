@@ -1601,32 +1601,25 @@ a.btn {
   100% { opacity: 1; transform: scale(1); }
 }
 
-.pulse-badge {
-  animation: pulse-animation 2s ease-in-out infinite;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #2f9e6e;
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  box-shadow: 0 0 0 0 rgba(47, 158, 110, 0.5);
+/* Item com informativo novo: o botão inteiro pisca em verde */
+@keyframes tab-pulse-green {
+  0%, 100% { background: rgba(47, 158, 110, 0.10); color: #1c7a4f; }
+  50% { background: rgba(47, 158, 110, 0.32); color: #14603c; }
 }
 
-/* Hover do item com aviso: pulsa devagar em verde */
-@keyframes tab-hover-green {
-  0%, 100% { background: rgba(47, 158, 110, 0.08); color: #1c7a4f; }
-  50% { background: rgba(47, 158, 110, 0.28); color: #1c7a4f; }
+.tab-nav--pulse {
+  animation: tab-pulse-green 3s ease-in-out infinite;
 }
 
+.tab-nav--pulse svg {
+  stroke: #2f9e6e;
+}
+
+/* Hover do item com aviso: mantém verde, sem trocar pra azul */
 .tab-nav--pulse:hover,
 .tab-nav--pulse:focus-visible {
-  animation: tab-hover-green 3s ease-in-out infinite;
-}
-
-.tab-nav--pulse:hover svg,
-.tab-nav--pulse:focus-visible svg {
-  stroke: #2f9e6e;
+  animation: tab-pulse-green 3s ease-in-out infinite;
+  color: #1c7a4f;
 }
 
 /* ===== FIM PULSE ANIMATION ===== */
