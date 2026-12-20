@@ -36,6 +36,7 @@ const EBD = () => {
   const [members, setMembers] = useState([]) /* id, name (chamada) */
   const [attendance, setAttendance] = useState({}) /* lesson_id -> {member_id: bool} */
   const [openLesson, setOpenLesson] = useState(null) /* lesson_id com lista de presença aberta */
+  const [expandedLessons, setExpandedLessons] = useState({}) /* lesson_id -> bool (expand/recolher) */
   const [memberQuery, setMemberQuery] = useState('') /* busca na chamada */
   const [loading, setLoading] = useState(true)
   const mounted = useRef(true)
@@ -487,6 +488,9 @@ const EBD = () => {
 
   const doneCount = lessons.filter((l) => l.done).length
 
+  const toggleExpanded = (id) => setExpandedLessons((prev) => ({ ...prev, [id]: !prev[id] }))
+  const isExpanded = (id) => !!expandedLessons[id]
+
   const fmtDate = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR') : '—')
 
   return (
@@ -716,296 +720,341 @@ const EBD = () => {
                 </div>
               ) : (
                 <div className="list">
-                  {rows.map(({ number, lesson }) => (
-                    <article className="item" key={number}>
-                      <div className="item-head">
-                        <h4 className="item-title">
-                          Aula {number}
-                          {lesson?.title ? ` — ${lesson.title}` : ''}
-                        </h4>
-                        <span className={`badge ${lesson?.done ? 'badge-green' : 'badge-amber'}`}>
-                          {lesson?.done ? 'realizada' : 'pendente'}
-                        </span>
-                      </div>
+                  {rows.map(({ number, lesson }) => {
+                    const expanded = isExpanded(lesson?.id || number)
+                    return (
+                      <article className="item" key={number} style={{ overflow: 'hidden' }}>
+                        <button
+                          type="button"
+                          className="item-head"
+                          onClick={() => lesson && toggleExpanded(lesson.id)}
+                          aria-expanded={expanded}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            width: '100%',
+                            padding: 0,
+                            margin: 0,
+                            background: 'none',
+                            border: 'none',
+                            cursor: lesson ? 'pointer' : 'default',
+                            textAlign: 'left',
+                          }}
+                        >
+                          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            <span className="item-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <span style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                width: 18,
+                                height: 18,
+                                border: '2px solid #1156A0',
+                                borderRadius: '50%',
+                                fontSize: 10,
+                                color: '#1156A0',
+                                fontWeight: 700,
+                                flexShrink: 0,
+                              }}>
+                                {lesson ? (expanded ? '−' : '+') : ''}
+                              </span>
+                              Aula {number}
+                              {lesson?.title ? ` — ${lesson.title}` : ''}
+                            </span>
+                            {lesson && (lesson.topic || lesson.text_ref) && (
+                              <span style={{ fontSize: 12, color: '#888', paddingLeft: 26 }}>
+                                {[lesson.topic, lesson.text_ref].filter(Boolean).join(' · ')}
+                              </span>
+                            )}
+                          </span>
+                          <span className={`badge ${lesson?.done ? 'badge-green' : 'badge-amber'}`}>
+                            {lesson?.done ? 'realizada' : 'pendente'}
+                          </span>
+                        </button>
 
-                      {lesson && (lesson.topic || lesson.text_ref || lesson.notes || lesson.lesson_date) && (
-                        <div className="item-meta" style={{ flexWrap: 'wrap' }}>
-                          {lesson.topic && <span>Tópico: {lesson.topic}</span>}
-                          {lesson.text_ref && <span>Texto: {lesson.text_ref}</span>}
-                          {lesson.lesson_date && <span>Data: {fmtDate(lesson.lesson_date)}</span>}
-                        </div>
-                      )}
+                      {expanded && (
+                        <>
+                          {lesson && (lesson.topic || lesson.text_ref || lesson.notes || lesson.lesson_date) && (
+                            <div className="item-meta" style={{ flexWrap: 'wrap' }}>
+                              {lesson.topic && <span>Tópico: {lesson.topic}</span>}
+                              {lesson.text_ref && <span>Texto: {lesson.text_ref}</span>}
+                              {lesson.lesson_date && <span>Data: {fmtDate(lesson.lesson_date)}</span>}
+                            </div>
+                          )}
 
-                      {lesson?.notes && (
-                        <p className="item-desc" style={{ margin: '6px 0 0' }}>{lesson.notes}</p>
-                      )}
+                          {lesson?.notes && (
+                            <p className="item-desc" style={{ margin: '6px 0 0' }}>{lesson.notes}</p>
+                          )}
 
-                      {isLeader && lesson && (
-                        <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                          <label className="btn btn-ghost btn-small" style={{ cursor: 'pointer', margin: 0 }}>
-                            {uploading ? 'Enviando...' : '＋ Imagem'}
-                            <input
-                              type="file"
-                              accept="image/*"
-                              style={{ display: 'none' }}
-                              disabled={uploading}
-                              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; attachToLesson(lesson, 'image', f) }}
-                            />
-                          </label>
-                          <label className="btn btn-ghost btn-small" style={{ cursor: 'pointer', margin: 0 }}>
-                            {uploading ? 'Enviando...' : '＋ Arquivo'}
-                            <input
-                              type="file"
-                              accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip"
-                              style={{ display: 'none' }}
-                              disabled={uploading}
-                              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; attachToLesson(lesson, 'file', f) }}
-                            />
-                          </label>
-                          <label className="btn btn-ghost btn-small" style={{ cursor: 'pointer', margin: 0 }}>
-                            {uploading ? 'Enviando...' : '＋ Áudio'}
-                            <input
-                              type="file"
-                              accept="audio/*"
-                              style={{ display: 'none' }}
-                              disabled={uploading}
-                              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; attachToLesson(lesson, 'audio', f) }}
-                            />
-                          </label>
-                        </div>
-                      )}
-
-                      {(lesson?.attachments || []).length > 0 || lesson?.attachment_url ? (
-                        <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                          {sortAttachments(lesson.attachments).map(({ a, i: idx }) => (
-                            <div key={`${a.url}-${idx}`}>
-                              {a.kind === 'image' || isImageUrl(a.url) ? (
-                                <img
-                                  src={a.url}
-                                  alt={a.name || `Anexo da aula ${number}`}
-                                  style={{
-                                    maxWidth: '100%',
-                                    maxHeight: 160,
-                                    borderRadius: 8,
-                                    border: '1px solid #ececec',
-                                    display: 'block',
-                                  }}
-                                  onError={(e) => { e.currentTarget.style.display = 'none' }}
+                          {isLeader && lesson && (
+                            <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                              <label className="btn btn-ghost btn-small" style={{ cursor: 'pointer', margin: 0 }}>
+                                {uploading ? 'Enviando...' : '＋ Imagem'}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  style={{ display: 'none' }}
+                                  disabled={uploading}
+                                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; attachToLesson(lesson, 'image', f) }}
                                 />
-                              ) : null}
-                              {a.kind === 'audio' || isAudioUrl(a.url) ? (
-                                <audio src={a.url} controls style={{ width: '100%' }} />
-                              ) : a.kind !== 'image' && !isImageUrl(a.url) ? (
-                                <a href={a.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13 }}>
-                                  {a.name || `Ver anexo da aula ${number}`}
-                                </a>
-                              ) : null}
-                              <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-                                <button
-                                  type="button"
-                                  className="btn btn-ghost btn-small"
-                                  onClick={() => downloadAttachment(a.url, a.name || `aula-${number}-anexo`)}
-                                >
-                                  ⬇ Baixar {a.kind === 'image' || isImageUrl(a.url) ? 'imagem' : a.kind === 'audio' || isAudioUrl(a.url) ? 'áudio' : 'arquivo'}
-                                </button>
-                                {isLeader && (
+                              </label>
+                              <label className="btn btn-ghost btn-small" style={{ cursor: 'pointer', margin: 0 }}>
+                                {uploading ? 'Enviando...' : '＋ Arquivo'}
+                                <input
+                                  type="file"
+                                  accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip"
+                                  style={{ display: 'none' }}
+                                  disabled={uploading}
+                                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; attachToLesson(lesson, 'file', f) }}
+                                />
+                              </label>
+                              <label className="btn btn-ghost btn-small" style={{ cursor: 'pointer', margin: 0 }}>
+                                {uploading ? 'Enviando...' : '＋ Áudio'}
+                                <input
+                                  type="file"
+                                  accept="audio/*"
+                                  style={{ display: 'none' }}
+                                  disabled={uploading}
+                                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; attachToLesson(lesson, 'audio', f) }}
+                                />
+                              </label>
+                            </div>
+                          )}
+
+                          {(lesson?.attachments || []).length > 0 || lesson?.attachment_url ? (
+                            <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                              {sortAttachments(lesson.attachments).map(({ a, i: idx }) => (
+                                <div key={`${a.url}-${idx}`}>
+                                  {a.kind === 'image' || isImageUrl(a.url) ? (
+                                    <img
+                                      src={a.url}
+                                      alt={a.name || `Anexo da aula ${number}`}
+                                      style={{
+                                        maxWidth: '100%',
+                                        maxHeight: 160,
+                                        borderRadius: 8,
+                                        border: '1px solid #ececec',
+                                        display: 'block',
+                                      }}
+                                      onError={(e) => { e.currentTarget.style.display = 'none' }}
+                                    />
+                                  ) : null}
+                                  {a.kind === 'audio' || isAudioUrl(a.url) ? (
+                                    <audio src={a.url} controls style={{ width: '100%' }} />
+                                  ) : a.kind !== 'image' && !isImageUrl(a.url) ? (
+                                    <a href={a.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13 }}>
+                                      {a.name || `Ver anexo da aula ${number}`}
+                                    </a>
+                                  ) : null}
+                                  <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+                                    <button
+                                      type="button"
+                                      className="btn btn-ghost btn-small"
+                                      onClick={() => downloadAttachment(a.url, a.name || `aula-${number}-anexo`)}
+                                    >
+                                      ⬇ Baixar {a.kind === 'image' || isImageUrl(a.url) ? 'imagem' : a.kind === 'audio' || isAudioUrl(a.url) ? 'áudio' : 'arquivo'}
+                                    </button>
+                                    {isLeader && (
+                                      <button
+                                        type="button"
+                                        className="btn btn-ghost btn-small"
+                                        style={{ color: '#c0392b', borderColor: '#e8c4c0' }}
+                                        onClick={() => deleteAttachment(lesson, idx)}
+                                        aria-label={`Excluir ${a.name || 'anexo'} da aula ${number}`}
+                                      >
+                                        🗑 Excluir
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                              {!lesson.attachments?.length && lesson.attachment_url && (
+                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                                  <a href={lesson.attachment_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13 }}>
+                                    Ver anexo da aula {number}
+                                  </a>
                                   <button
                                     type="button"
                                     className="btn btn-ghost btn-small"
-                                    style={{ color: '#c0392b', borderColor: '#e8c4c0' }}
-                                    onClick={() => deleteAttachment(lesson, idx)}
-                                    aria-label={`Excluir ${a.name || 'anexo'} da aula ${number}`}
+                                    style={{ marginTop: 6, alignSelf: 'flex-start' }}
+                                    onClick={() => downloadAttachment(lesson.attachment_url, `aula-${number}-anexo`)}
                                   >
-                                    🗑 Excluir
+                                    ⬇ Baixar anexo
                                   </button>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                          {!lesson.attachments?.length && lesson.attachment_url && (
-                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                              <a href={lesson.attachment_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13 }}>
-                                Ver anexo da aula {number}
-                              </a>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-small"
-                                style={{ marginTop: 6, alignSelf: 'flex-start' }}
-                                onClick={() => downloadAttachment(lesson.attachment_url, `aula-${number}-anexo`)}
-                              >
-                                ⬇ Baixar anexo
-                              </button>
-                              {isLeader && (
-                                <button
-                                  type="button"
-                                  className="btn btn-ghost btn-small"
-                                  style={{ color: '#c0392b', borderColor: '#e8c4c0', marginTop: 6 }}
-                                  onClick={() => deleteLegacyAttachment(lesson)}
-                                  aria-label={`Excluir anexo da aula ${number}`}
-                                >
-                                  🗑 Excluir
-                                </button>
+                                  {isLeader && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-ghost btn-small"
+                                      style={{ color: '#c0392b', borderColor: '#e8c4c0', marginTop: 6 }}
+                                      onClick={() => deleteLegacyAttachment(lesson)}
+                                      aria-label={`Excluir anexo da aula ${number}`}
+                                    >
+                                      🗑 Excluir
+                                    </button>
+                                  )}
+                                </div>
                               )}
                             </div>
-                          )}
-                        </div>
-                      ) : null}
+                          ) : null}
 
-                      {isLeader && (
-                        <div className="item-actions">
-                          {lesson ? (
-                            <>
-                              <button
-                                type="button"
-                                className={`btn btn-small ${lesson.done ? 'btn-ghost' : ''}`}
-                                onClick={() => toggleDone(lesson)}
-                              >
-                                {lesson.done ? 'Desmarcar' : 'Marcar realizada'}
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-small"
-                                onClick={() => setOpenLesson(openLesson === lesson.id ? null : lesson.id)}
-                              >
-                                Presença ({presentCount(lesson)})
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-small"
-                                onClick={() => startEdit(lesson)}
-                              >
-                                Editar
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-small"
-                                style={{
-                                  background: recording === lesson.id ? '#c0392b' : undefined,
-                                  borderColor: recording === lesson.id ? '#c0392b' : undefined,
-                                }}
-                                disabled={uploading && recording !== lesson.id}
-                                onClick={() => (recording === lesson.id ? stopRecording() : startRecording(lesson))}
-                              >
-                                {recording === lesson.id
-                                  ? '⏹ Parar gravação'
-                                  : uploading
-                                    ? 'Enviando...'
-                                    : '🎙 Gravar áudio'}
-                              </button>
-                              {recording === lesson.id && (
-                                <span style={{ fontSize: 12, color: '#c0392b', fontWeight: 700, alignSelf: 'center' }}>
-                                  ● Gravando...
-                                </span>
-                              )}
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-small"
-                                onClick={() => removeLesson(lesson)}
-                                aria-label={`Excluir aula ${number}`}
-                              >
-                                <Icon name="trash" width={14} height={14} />
-                              </button>
-                            </>
-                          ) : (
-                            <span style={{ fontSize: 12, color: '#999' }}>Aula não cadastrada</span>
-                          )}
-                        </div>
-                      )}
-
-                      {/* ===== CHAMADA (presença) ===== */}
-                      {isLeader && lesson && openLesson === lesson.id && (
-                        <div
-                          style={{
-                            marginTop: 10,
-                            padding: '10px 12px',
-                            background: '#f7f9fb',
-                            border: '1px solid #ececec',
-                            borderRadius: 10,
-                          }}
-                        >
-                          <div style={{ fontSize: 12, fontWeight: 700, color: '#173541', marginBottom: 8 }}>
-                            Escolha o membro e marque presença
-                          </div>
-                          {members.length === 0 ? (
-                            <span style={{ fontSize: 12, color: '#999' }}>Nenhum membro cadastrado.</span>
-                          ) : (
-                            <>
-                              <input
-                                type="search"
-                                placeholder="Buscar membro pelo nome..."
-                                value={memberQuery}
-                                onChange={(e) => setMemberQuery(e.target.value)}
-                                style={{
-                                  width: '100%',
-                                  maxWidth: 260,
-                                  padding: '6px 10px',
-                                  borderRadius: 8,
-                                  border: '1px solid #d5dce3',
-                                  fontSize: 13,
-                                  marginBottom: 8,
-                                }}
-                              />
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                {members
-                                  .filter((m) =>
-                                    (m.name || '')
-                                      .toLowerCase()
-                                      .includes(memberQuery.trim().toLowerCase())
-                                  )
-                                  .map((m) => {
-                                const present = !!attendance[lesson.id]?.[m.id]
-                                return (
+                          {isLeader && (
+                            <div className="item-actions">
+                              {lesson ? (
+                                <>
                                   <button
-                                    key={m.id}
                                     type="button"
-                                    onClick={() => togglePresence(lesson, m.id)}
-                                    aria-pressed={present}
-                                    style={{
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      gap: 8,
-                                      width: '100%',
-                                      padding: '9px 12px',
-                                      borderRadius: 8,
-                                      border: present ? '1px solid #2f9e6e' : '1px solid #d5dce3',
-                                      background: present ? '#e6f6ee' : '#ffffff',
-                                      color: present ? '#1c7a4f' : '#444',
-                                      fontSize: 14,
-                                      fontWeight: present ? 700 : 500,
-                                      cursor: 'pointer',
-                                      textAlign: 'left',
-                                    }}
+                                    className={`btn btn-small ${lesson.done ? 'btn-ghost' : ''}`}
+                                    onClick={() => toggleDone(lesson)}
                                   >
-                                    <span style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      width: 18,
-                                      height: 18,
-                                      borderRadius: '50%',
-                                      border: present ? '1px solid #2f9e6e' : '1px solid #c3ccd6',
-                                      background: present ? '#2f9e6e' : '#fff',
-                                      color: '#fff',
-                                      fontSize: 12,
-                                      lineHeight: 1,
-                                      flexShrink: 0,
-                                    }}>
-                                      {present ? '✓' : ''}
-                                    </span>
-                                    <span style={{ flex: 1, minWidth: 0 }}>
-                                      {m.name}
-                                      {m.function_role ? ` — ${roleLabels[m.function_role] || m.function_role}` : ''}
-                                    </span>
+                                    {lesson.done ? 'Desmarcar' : 'Marcar realizada'}
                                   </button>
-                                )
-                              })}
-                              </div>
-                            </>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-small"
+                                    onClick={() => setOpenLesson(openLesson === lesson.id ? null : lesson.id)}
+                                  >
+                                    Presença ({presentCount(lesson)})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-small"
+                                    onClick={() => startEdit(lesson)}
+                                  >
+                                    Editar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-small"
+                                    style={{
+                                      background: recording === lesson.id ? '#c0392b' : undefined,
+                                      borderColor: recording === lesson.id ? '#c0392b' : undefined,
+                                    }}
+                                    disabled={uploading && recording !== lesson.id}
+                                    onClick={() => (recording === lesson.id ? stopRecording() : startRecording(lesson))}
+                                  >
+                                    {recording === lesson.id
+                                      ? '⏹ Parar gravação'
+                                      : uploading
+                                        ? 'Enviando...'
+                                        : '🎙 Gravar áudio'}
+                                  </button>
+                                  {recording === lesson.id && (
+                                    <span style={{ fontSize: 12, color: '#c0392b', fontWeight: 700, alignSelf: 'center' }}>
+                                      ● Gravando...
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-small"
+                                    onClick={() => removeLesson(lesson)}
+                                    aria-label={`Excluir aula ${number}`}
+                                  >
+                                    <Icon name="trash" width={14} height={14} />
+                                  </button>
+                                </>
+                              ) : (
+                                <span style={{ fontSize: 12, color: '#999' }}>Aula não cadastrada</span>
+                              )}
+                            </div>
                           )}
-                        </div>
+
+                          {/* ===== CHAMADA (presença) ===== */}
+                          {isLeader && lesson && openLesson === lesson.id && (
+                            <div
+                              style={{
+                                marginTop: 10,
+                                padding: '10px 12px',
+                                background: '#f7f9fb',
+                                border: '1px solid #ececec',
+                                borderRadius: 10,
+                              }}
+                            >
+                              <div style={{ fontSize: 12, fontWeight: 700, color: '#173541', marginBottom: 8 }}>
+                                Escolha o membro e marque presença
+                              </div>
+                              {members.length === 0 ? (
+                                <span style={{ fontSize: 12, color: '#999' }}>Nenhum membro cadastrado.</span>
+                              ) : (
+                                <>
+                                  <input
+                                    type="search"
+                                    placeholder="Buscar membro pelo nome..."
+                                    value={memberQuery}
+                                    onChange={(e) => setMemberQuery(e.target.value)}
+                                    style={{
+                                      width: '100%',
+                                      maxWidth: 260,
+                                      padding: '6px 10px',
+                                      borderRadius: 8,
+                                      border: '1px solid #d5dce3',
+                                      fontSize: 13,
+                                      marginBottom: 8,
+                                    }}
+                                  />
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                    {members
+                                      .filter((m) =>
+                                        (m.name || '')
+                                          .toLowerCase()
+                                          .includes(memberQuery.trim().toLowerCase())
+                                      )
+                                      .map((m) => {
+                                    const present = !!attendance[lesson.id]?.[m.id]
+                                    return (
+                                      <button
+                                        key={m.id}
+                                        type="button"
+                                        onClick={() => togglePresence(lesson, m.id)}
+                                        aria-pressed={present}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: 8,
+                                          width: '100%',
+                                          padding: '9px 12px',
+                                          borderRadius: 8,
+                                          border: present ? '1px solid #2f9e6e' : '1px solid #d5dce3',
+                                          background: present ? '#e6f6ee' : '#ffffff',
+                                          color: present ? '#1c7a4f' : '#444',
+                                          fontSize: 14,
+                                          fontWeight: present ? 700 : 500,
+                                          cursor: 'pointer',
+                                          textAlign: 'left',
+                                        }}
+                                      >
+                                        <span style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          width: 18,
+                                          height: 18,
+                                          borderRadius: '50%',
+                                          border: present ? '1px solid #2f9e6e' : '1px solid #c3ccd6',
+                                          background: present ? '#2f9e6e' : '#fff',
+                                          color: '#fff',
+                                          fontSize: 12,
+                                          lineHeight: 1,
+                                          flexShrink: 0,
+                                        }}>
+                                          {present ? '✓' : ''}
+                                        </span>
+                                        <span style={{ flex: 1, minWidth: 0 }}>
+                                          {m.name}
+                                          {m.function_role ? ` — ${roleLabels[m.function_role] || m.function_role}` : ''}
+                                        </span>
+                                      </button>
+                                    )
+                                  })}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </>
                       )}
-                    </article>
-                  ))}
+                      </article>
+                    )
+                  })}
                 </div>
               )}
             </div>
