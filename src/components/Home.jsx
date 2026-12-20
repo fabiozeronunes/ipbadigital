@@ -74,14 +74,16 @@ const Home = () => {
 
   /* Ajustes da app: logo + cor do cabeçalho + dados da igreja (footer) */
   useEffect(() => {
+    /* Inicializa a fonte do rodapé (primeira carga ou recarregue após salvar) */
+    initFooterFont()
     /* Sempre que a página carregar, busca do banco e aplica */
     fetchAppSettings().then((s) => {
       setAppSet(s)
       applyHeaderBg(s.header_bg)
       applyFooterBg(s.footer_bg)
       applyFontColor(s.footer_font)
-    })
   }, [])  /* run on every mount (Ctrl+F5, novo navegador) */
+  /* Ajustes da app: logo + cor do cabeçalho + dados da igreja (footer) */
 
   useEffect(() => {
     const onKey = (e) => {

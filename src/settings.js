@@ -42,9 +42,14 @@ export const applyFooterBg = (color) => {
   document.documentElement.style.setProperty('--footer-bg', hex || 'transparent')
 }
 
-/* Cor da fonte do cabeçalho e rodapé (--appbar-font e --footer-font) */
-export const applyFontColor = (color) => {
-  const hex = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : '#ffffff'
-  document.documentElement.style.setProperty('--appbar-font', hex)
-  document.documentElement.style.setProperty('--footer-font', hex)
+export const initFooterFont = () => {
+  const saved = localStorage.getItem('app_settings_v')
+  if (saved) {
+    const cachedColor = localStorage.getItem('app_font_color')
+    document.documentElement.style.setProperty('--footer-font', cachedColor || '#ffffff')
+  } else {
+    /* Primeira vez: usa branco pra não ficar cinza */
+    document.documentElement.style.setProperty('--footer-font', '#ffffff')
+    localStorage.setItem('app_font_color', '#ffffff')
+  }
 }
