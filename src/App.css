@@ -42,13 +42,12 @@
   flex: 1;
 }
 
-/* Logo não encolhe quando o topo aperta */
+/* Logo do topo: ocupa a largura disponível (como antes) */
 .brand-logo {
-  height: 40px;
-  width: auto;
-  max-width: 100%;
+  width: 100%;
+  height: auto;
+  max-height: 96px;
   object-fit: contain;
-  flex: none;
 }
 
 .brand-mark {
