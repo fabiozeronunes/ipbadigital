@@ -1436,7 +1436,7 @@ a.btn {
 
 /* ===== CABEÇALHO ESCURO (contraste com logo branca) ===== */
 .appbar {
-  background: #22373f;
+  background: var(--appbar-bg, #22373f);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 

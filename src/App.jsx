@@ -21,12 +21,15 @@ import VerseOfDay from './components/VerseOfDay'
 import BottomNav from './components/BottomNav'
 import Donations from './components/Donations'
 import Jobs from './components/Jobs'
+import { fetchAppSettings, applyHeaderBg } from './settings'
 
 /* Telas logadas: conteúdo + menu inferior fixo em todas */
 function AppLayout() {
   /* Push: registra SW e salva inscrição do usuário logado */
   useEffect(() => {
     initPush()
+    /* Cor do cabeçalho definida no Painel de Controle */
+    fetchAppSettings().then((s) => applyHeaderBg(s.header_bg))
   }, [])
 
   return (

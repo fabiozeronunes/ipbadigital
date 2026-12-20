@@ -4,6 +4,7 @@ import { supabase } from '../supabaseClient'
 import { Icon } from './Icon'
 import AnnImage from '../AnnImage'
 import { annVisible } from '../annVisibility'
+import { fetchAppSettings, applyHeaderBg } from '../settings'
 
 /* YouTube: extrai ID e thumbnail */
 const ytId = (url) => {
@@ -38,6 +39,7 @@ const Home = () => {
   const [wOrder, setWOrder] = useState(
     ['videos', 'versiculos', 'eventos', 'informativos', 'doacoes', 'vagas']
   ) /* ordem das caixas na Home (Painel → Badges da Home) */
+  const [appSet, setAppSet] = useState(null) /* logomarca + dados da igreja */
 
   const isLeader = ['admin', 'pastor', 'presbitero', 'diakono'].includes(role)
 
@@ -69,6 +71,14 @@ const Home = () => {
     }
     checkAuth()
   }, [navigate])
+
+  /* Ajustes da app: logo + cor do cabeçalho + dados da igreja (footer) */
+  useEffect(() => {
+    fetchAppSettings().then((s) => {
+      setAppSet(s)
+      applyHeaderBg(s.header_bg)
+    })
+  }, [])
 
   useEffect(() => {
     const onKey = (e) => {
@@ -315,7 +325,7 @@ const Home = () => {
         <div className="appbar-inner">
           <div className="brand">
             <img
-              src="/logo.png"
+              src={appSet?.logo_url || '/logo.png'}
               alt="Igreja Presbiteriana de Aquárius"
               className="brand-logo"
             />
@@ -690,6 +700,35 @@ const Home = () => {
             </article>
           </div>
         </section>
+        )}
+
+        {/* ===== RODAPÉ: DADOS DA IGREJA (Painel → Ajustes) ===== */}
+        {appSet && (
+          <footer
+            style={{
+              marginTop: 28,
+              paddingTop: 14,
+              borderTop: '1px solid #ececec',
+              textAlign: 'center',
+              fontSize: 12,
+              color: '#666',
+              lineHeight: 1.7,
+            }}
+          >
+            {appSet.church_name && (
+              <div style={{ fontWeight: 700, color: '#173541', fontSize: 13 }}>
+                {appSet.church_name}
+              </div>
+            )}
+            {appSet.church_cnpj && <div>CNPJ: {appSet.church_cnpj}</div>}
+            {(appSet.church_address || appSet.church_neighborhood || appSet.church_city || appSet.church_state) && (
+              <div>
+                {[appSet.church_address, appSet.church_neighborhood].filter(Boolean).join(', ')}
+                {appSet.church_city && ` - ${appSet.church_city}`}
+                {appSet.church_state && `/${appSet.church_state}`}
+              </div>
+            )}
+          </footer>
         )}
       </main>
 

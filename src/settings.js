@@ -1,0 +1,35 @@
+import { supabase } from './supabaseClient'
+
+/* ===== AJUSTES GLOBAIS DA APP (tabela app_settings, row key='app') ===== */
+
+export const DEFAULT_SETTINGS = {
+  logo_url: '',
+  header_bg: '#22373f',
+  church_name: '',
+  church_cnpj: '',
+  church_address: '',
+  church_neighborhood: '',
+  church_city: '',
+  church_state: '',
+}
+
+/* Lê os ajustes. Tabela ausente/erro = padrões (nunca quebra a tela). */
+export const fetchAppSettings = async () => {
+  try {
+    const { data, error } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'app')
+      .maybeSingle()
+    if (error || !data) return { ...DEFAULT_SETTINGS }
+    return { ...DEFAULT_SETTINGS, ...(data.value || {}) }
+  } catch {
+    return { ...DEFAULT_SETTINGS }
+  }
+}
+
+/* Cor do cabeçalho vira variável CSS (--appbar-bg) */
+export const applyHeaderBg = (color) => {
+  const hex = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : '#22373f'
+  document.documentElement.style.setProperty('--appbar-bg', hex)
+}
