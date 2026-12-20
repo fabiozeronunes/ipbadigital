@@ -58,9 +58,10 @@ const BottomNav = ({showNotificationBanner}) => {
         return
       }
       const seen = localStorage.getItem('ipba_last_ann_seen')
+      /* Sem registro: pulsa (usuário ainda não abriu Informativos).
+         Ao entrar na tela, marca como visto e para. */
       if (!seen) {
-        localStorage.setItem('ipba_last_ann_seen', data[0].id)
-        setNewAnn(false)
+        setNewAnn(true)
         return
       }
       setNewAnn(seen !== data[0].id)
@@ -130,9 +131,12 @@ const BottomNav = ({showNotificationBanner}) => {
     checkNewAnnouncements()
     window.addEventListener('focus', loadVisibility)
     window.addEventListener('focus', checkNewAnnouncements)
+    /* Polling: informativo criado com app aberto → detecta em até 15s */
+    const poll = setInterval(checkNewAnnouncements, 15000)
     return () => {
       window.removeEventListener('focus', loadVisibility)
       window.removeEventListener('focus', checkNewAnnouncements)
+      clearInterval(poll)
     }
   }, [])
 
