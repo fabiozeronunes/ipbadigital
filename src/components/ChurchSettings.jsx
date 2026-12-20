@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import AppBar from './AppBar'
-import { DEFAULT_SETTINGS, fetchAppSettings, applyHeaderBg } from '../settings'
+import { DEFAULT_SETTINGS, fetchAppSettings, applyHeaderBg, applyFooterBg } from '../settings'
 
 /* ===== DADOS IGREJA (Painel de Controle → tile "Dados Igreja") =====
    Logomarca, cor do cabeçalho e dados da igreja (rodapé da Home). */
@@ -29,6 +29,7 @@ const ChurchSettings = () => {
       const s = await fetchAppSettings()
       setAppSet(s)
       applyHeaderBg(s.header_bg)
+      applyFooterBg(s.footer_bg)
     }
     check()
   }, [navigate])
@@ -72,6 +73,7 @@ const ChurchSettings = () => {
         return
       }
       applyHeaderBg(appSet.header_bg)
+      applyFooterBg(appSet.footer_bg)
       setAsMsg('Ajustes salvos.')
     } catch (e) {
       setAsMsg(`Erro ao salvar: ${e?.message || e}`)
@@ -108,7 +110,7 @@ const ChurchSettings = () => {
 
         {/* ===== LOGOMARCA E CABEÇALHO ===== */}
         <div className="panel">
-          <div className="panel-title">Logomarca e Cabeçalho</div>
+          <div className="panel-title">Logomarca, Cabeçalho e Rodapé</div>
           <p style={{ margin: '0 0 10px', fontSize: 13, color: '#666' }}>
             A logo aparece no topo da Home e a cor no cabeçalho de todas as telas.
           </p>
@@ -182,6 +184,46 @@ const ChurchSettings = () => {
               />
             </div>
             <small className="field-hint">Padrão #22373f (azul escuro).</small>
+          </div>
+
+          {/* Cor do rodapé */}
+          <div className="field">
+            <label htmlFor="as-footer-bg">Cor de fundo do rodapé (Home)</label>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <input
+                id="as-footer-bg"
+                type="color"
+                value={/^#[0-9a-fA-F]{6}$/.test(appSet.footer_bg || '') ? appSet.footer_bg : '#ffffff'}
+                onChange={(e) => setAppSet({ ...appSet, footer_bg: e.target.value })}
+                style={{ width: 52, height: 38, padding: 0, border: '1px solid #ececec', borderRadius: 6, background: '#fff', cursor: 'pointer' }}
+              />
+              <input
+                type="text"
+                value={appSet.footer_bg || ''}
+                onChange={(e) => setAppSet({ ...appSet, footer_bg: e.target.value })}
+                placeholder="vazio = transparente"
+                maxLength={7}
+                style={{ maxWidth: 160 }}
+              />
+              <span
+                style={{
+                  width: 44,
+                  height: 28,
+                  borderRadius: 6,
+                  background: /^#[0-9a-fA-F]{6}$/.test(appSet.footer_bg || '') ? appSet.footer_bg : 'transparent',
+                  border: '1px dashed #bbb',
+                }}
+                aria-label="Prévia da cor do rodapé"
+              />
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={() => setAppSet({ ...appSet, footer_bg: '' })}
+              >
+                Transparente
+              </button>
+            </div>
+            <small className="field-hint">Vazio = sem cor (padrão). Mexe só no rodapé da Home.</small>
           </div>
 
           <button type="button" className="btn" onClick={saveAppSettings}>

@@ -22,15 +22,18 @@ import BottomNav from './components/BottomNav'
 import Donations from './components/Donations'
 import Jobs from './components/Jobs'
 import ChurchSettings from './components/ChurchSettings'
-import { fetchAppSettings, applyHeaderBg } from './settings'
+import { fetchAppSettings, applyHeaderBg, applyFooterBg } from './settings'
 
 /* Telas logadas: conteúdo + menu inferior fixo em todas */
 function AppLayout() {
   /* Push: registra SW e salva inscrição do usuário logado */
   useEffect(() => {
     initPush()
-    /* Cor do cabeçalho definida no Painel de Controle */
-    fetchAppSettings().then((s) => applyHeaderBg(s.header_bg))
+    /* Cor do cabeçalho e do rodapé definidas no Painel de Controle */
+    fetchAppSettings().then((s) => {
+      applyHeaderBg(s.header_bg)
+      applyFooterBg(s.footer_bg)
+    })
   }, [])
 
   return (

@@ -5,6 +5,7 @@ import { supabase } from './supabaseClient'
 export const DEFAULT_SETTINGS = {
   logo_url: '',
   header_bg: '#22373f',
+  footer_bg: '',
   church_name: '',
   church_cnpj: '',
   church_address: '',
@@ -32,4 +33,10 @@ export const fetchAppSettings = async () => {
 export const applyHeaderBg = (color) => {
   const hex = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : '#22373f'
   document.documentElement.style.setProperty('--appbar-bg', hex)
+}
+
+/* Cor do rodapé da Home (--footer-bg); vazio = transparente */
+export const applyFooterBg = (color) => {
+  const hex = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : ''
+  document.documentElement.style.setProperty('--footer-bg', hex || 'transparent')
 }

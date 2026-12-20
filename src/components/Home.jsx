@@ -4,7 +4,7 @@ import { supabase } from '../supabaseClient'
 import { Icon } from './Icon'
 import AnnImage from '../AnnImage'
 import { annVisible } from '../annVisibility'
-import { fetchAppSettings, applyHeaderBg } from '../settings'
+import { fetchAppSettings, applyHeaderBg, applyFooterBg } from '../settings'
 
 /* YouTube: extrai ID e thumbnail */
 const ytId = (url) => {
@@ -77,6 +77,7 @@ const Home = () => {
     fetchAppSettings().then((s) => {
       setAppSet(s)
       applyHeaderBg(s.header_bg)
+      applyFooterBg(s.footer_bg)
     })
   }, [])
 
@@ -709,6 +710,8 @@ const Home = () => {
               order: 999, /* sempre no fim — seções da Home usam order flex */
               marginTop: 28,
               paddingTop: 14,
+              paddingBottom: 14,
+              background: 'var(--footer-bg, transparent)',
               borderTop: '1px solid #ececec',
               textAlign: 'center',
               fontSize: 12,
