@@ -30,7 +30,7 @@ const tiles = [
   { key: 'announcements', icon: 'megaphone', label: 'Informativos', desc: 'Publicar informativos', path: '/admin/announcements' },
   { key: 'profile', icon: 'user', label: 'Meu Perfil', desc: 'Dados, email e senha', path: '/profile' },
   { key: 'members', icon: 'users', label: 'Membros', desc: 'Cadastro e gerenciamento de membros', path: '/members' },
-]
+].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR')) /* ordem alfabética */
 
 /* Badges da Home — seção "Badges da Home" do painel */
 const homeWidgets = [
