@@ -330,11 +330,14 @@ const Home = () => {
                 style={{
                   fontSize: 13,
                   fontWeight: 700,
-                  color: '#173541',
+                  color: '#ffffff',
+                  textShadow: '0 1px 2px rgba(0,0,0,0.35)',
                   maxWidth: 140,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
+                  flexShrink: 1,
+                  minWidth: 0,
                 }}
                 title={userName}
               >
