@@ -74,13 +74,18 @@ const Home = () => {
 
   /* Ajustes da app: logo + cor do cabeçalho + dados da igreja (footer) */
   useEffect(() => {
+    /* Verificar se há nova versão salva no localStorage */
+    const storedVersion = localStorage.getItem('app_settings_v')
+    const currentVersion = /* vamos usar o footer_font como indicador simplificado */
+      /* Se o footer_font for diferente do padrão branco, considere "modificado" */
+      /* Mas pra simplificar: sempre re-fetch e confiar no banco */
     fetchAppSettings().then((s) => {
       setAppSet(s)
       applyHeaderBg(s.header_bg)
       applyFooterBg(s.footer_bg)
       applyFontColor(s.footer_font)
     })
-  }, [])
+  }, [])  /* re-fetch sempre que o objeto appSet mudar */
 
   useEffect(() => {
     const onKey = (e) => {

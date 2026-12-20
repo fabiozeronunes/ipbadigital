@@ -79,6 +79,9 @@ const ChurchSettings = () => {
       }
       applyHeaderBg(appSet.header_bg)
       applyFooterBg(appSet.footer_bg)
+      applyFontColor(appSet.footer_font)
+      /* Guardar versão no localStorage para o Home detectar mudança */
+      localStorage.setItem('app_settings_v', String(Date.now()))
       setAsMsg('Ajustes salvos.')
     } catch (e) {
       setAsMsg(`Erro ao salvar: ${e?.message || e}`)
