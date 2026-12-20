@@ -226,6 +226,39 @@ const ChurchSettings = () => {
             <small className="field-hint">Vazio = sem cor (padrão). Mexe só no rodapé da Home.</small>
           </div>
 
+          {/* Cor da fonte do cabeçalho e rodapé */}
+          <div className="field">
+            <label htmlFor="as-font-cor">Cor da fonte (cabeçalho e rodapé)</label>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <input
+                id="as-font-cor"
+                type="color"
+                value={/^#[0-9a-fA-F]{6}$/.test(appSet.footer_font || '') ? appSet.footer_font : '#ffffff'}
+                onChange={(e) => setAppSet({ ...appSet, footer_font: e.target.value })}
+                style={{ width: 52, height: 38, padding: 0, border: '1px solid #ececec', borderRadius: 6, background: '#fff', cursor: 'pointer' }}
+              />
+              <input
+                type="text"
+                value={appSet.footer_font || ''}
+                onChange={(e) => setAppSet({ ...appSet, footer_font: e.target.value })}
+                placeholder="#ffffff"
+                maxLength={7}
+                style={{ maxWidth: 130 }}
+              />
+              <span
+                style={{
+                  width: 44,
+                  height: 28,
+                  borderRadius: 6,
+                  background: /^#[0-9a-fA-F]{6}$/.test(appSet.footer_font || '') ? appSet.footer_font : '#ffffff',
+                  border: '1px solid #ececec',
+                }}
+                aria-label="Prévia da cor da fonte"
+              />
+            </div>
+            <small className="field-hint">Afeta texto do cabeçalho e do rodapé da Home.</small>
+          </div>
+
           <button type="button" className="btn" onClick={saveAppSettings}>
             Salvar ajustes
           </button>

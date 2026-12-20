@@ -78,6 +78,7 @@ const Home = () => {
       setAppSet(s)
       applyHeaderBg(s.header_bg)
       applyFooterBg(s.footer_bg)
+      applyFontColor(s.footer_font)
     })
   }, [])
 
@@ -715,7 +716,7 @@ const Home = () => {
               borderTop: '1px solid #ececec',
               textAlign: 'center',
               fontSize: 12,
-              color: '#666',
+              color: 'var(--footer-font, #666)',
               lineHeight: 1.7,
             }}
           >

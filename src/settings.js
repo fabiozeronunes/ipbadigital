@@ -6,6 +6,7 @@ export const DEFAULT_SETTINGS = {
   logo_url: '',
   header_bg: '#22373f',
   footer_bg: '',
+  footer_font: '#ffffff',
   church_name: '',
   church_cnpj: '',
   church_address: '',
@@ -39,4 +40,11 @@ export const applyHeaderBg = (color) => {
 export const applyFooterBg = (color) => {
   const hex = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : ''
   document.documentElement.style.setProperty('--footer-bg', hex || 'transparent')
+}
+
+/* Cor da fonte do cabeçalho e rodapé (--appbar-font e --footer-font) */
+export const applyFontColor = (color) => {
+  const hex = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : '#ffffff'
+  document.documentElement.style.setProperty('--appbar-font', hex)
+  document.documentElement.style.setProperty('--footer-font', hex)
 }
