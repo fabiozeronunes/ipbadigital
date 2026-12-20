@@ -12,6 +12,7 @@ export const navItems = [
   { key: 'profile', path: '/profile', icon: 'user', label: 'Perfil', requires: ALL_ROLES },
   { key: 'donations', path: '/donations', icon: 'gift', label: 'Doações', requires: ['admin', 'pastor', 'presbitero', 'diakono', 'lider_celula', 'membro', 'visitante'] },
   { key: 'announcements', path: '/announcements', icon: 'megaphone', label: 'Informativos', requires: ['admin', 'pastor', 'presbitero', 'diakono', 'lider_celula', 'membro', 'visitante'] },
+  { key: 'prayer', path: '/prayer', icon: 'prayer', label: 'Pedidos de Oração', requires: ALL_ROLES },
   { key: 'services', path: '/cults', icon: 'calendar', label: 'Cultos', requires: ['admin', 'pastor', 'presbitero', 'diakono', 'membro', 'visitante'] },
   { key: 'cells', path: '/cells', icon: 'grid', label: 'Células', requires: ALL_ROLES },
   { key: 'events', path: '/events', icon: 'event', label: 'Eventos', requires: ALL_ROLES },
