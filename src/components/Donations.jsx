@@ -1,9 +1,13 @@
 import { useState, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import AppBar from './AppBar'
 import { Icon } from './Icon'
 
 const Donations = () => {
+  const location = useLocation()
+  /* ?gestao=1 (vem do Painel de Controle) = esconde gestão de categorias no menu */
+  const gestao = new URLSearchParams(location.search).get('gestao') === '1'
   const [donations, setDonations] = useState([])
   const [loading, setLoading] = useState(true)
   const [newDonation, setNewDonation] = useState({
@@ -540,7 +544,7 @@ const Donations = () => {
           <button type="submit" className="btn btn-block">Registrar Doação</button>
         </form>
 
-        {isAdmin && (
+        {isAdmin && gestao && (
           <div className="panel">
             <div className="panel-title">Categorias de doação</div>
 

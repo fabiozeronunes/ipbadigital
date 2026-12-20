@@ -26,7 +26,7 @@ const tiles = [
   { key: 'verses', icon: 'cross', label: 'Versículo', desc: 'Versículo do dia na Home', path: '/admin/verses' },
   { key: 'cells', icon: 'grid', label: 'Células', desc: 'Grupos e líderes', path: '/admin/cells' },
   { key: 'contributions', icon: 'money', label: 'Dízimos', desc: 'Ofertas e contribuições', path: '/contributions' },
-  { key: 'donations', icon: 'gift', label: 'Doações', desc: 'Produtos e categorias', path: '/donations' },
+  { key: 'donations', icon: 'gift', label: 'Doações', desc: 'Produtos e categorias', path: '/donations?gestao=1' },
   { key: 'announcements', icon: 'megaphone', label: 'Informativos', desc: 'Publicar informativos', path: '/admin/announcements' },
   { key: 'profile', icon: 'user', label: 'Meu Perfil', desc: 'Dados, email e senha', path: '/profile' },
   { key: 'members', icon: 'users', label: 'Membros', desc: 'Cadastro e gerenciamento de membros', path: '/members' },
