@@ -9,6 +9,7 @@ const ALL_ROLES = ['admin', 'pastor', 'presbitero', 'diakono', 'lider_celula', '
 
 export const navItems = [
   { key: 'home', path: '/home', icon: 'home', label: 'Home', requires: ALL_ROLES },
+  { key: 'profile', path: '/profile', icon: 'user', label: 'Perfil', requires: ALL_ROLES },
   { key: 'donations', path: '/donations', icon: 'gift', label: 'Doações', requires: ['admin', 'pastor', 'presbitero', 'diakono', 'lider_celula', 'membro', 'visitante'] },
   { key: 'announcements', path: '/announcements', icon: 'megaphone', label: 'Informativos', requires: ['admin', 'pastor', 'presbitero', 'diakono', 'lider_celula', 'membro', 'visitante'] },
   { key: 'services', path: '/cults', icon: 'calendar', label: 'Cultos', requires: ['admin', 'pastor', 'presbitero', 'diakono', 'membro', 'visitante'] },

@@ -350,13 +350,6 @@ const Home = () => {
             <button
               type="button"
               className="btn btn-ghost"
-              onClick={() => navigate('/profile')}
-            >
-              Perfil
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
               onClick={async () => {
                 await supabase.auth.signOut()
                 navigate('/')
