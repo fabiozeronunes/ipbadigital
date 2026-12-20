@@ -706,6 +706,7 @@ const Home = () => {
         {appSet && (
           <footer
             style={{
+              order: 999, /* sempre no fim — seções da Home usam order flex */
               marginTop: 28,
               paddingTop: 14,
               borderTop: '1px solid #ececec',
