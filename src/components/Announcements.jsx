@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import AppBar from './AppBar'
 import { Icon } from './Icon'
+import { annVisible, annIsScheduled, annAudienceLabels } from '../annVisibility'
 
 const ROLES = ['admin', 'pastor', 'presbitero', 'diakono', 'lider_celula', 'membro', 'visitante']
 
@@ -16,11 +17,15 @@ const roleLabels = {
   visitante: 'Visitante',
 }
 
+const CARGOS_COMUNS = ['Membro', 'Pastor', 'Presbítero', 'Diácono', 'Líder de Célula']
+
+const pad2 = (n) => String(n).padStart(2, '0')
+
 const Announcements = ({ adminView = false }) => {
   const navigate = useNavigate()
   const location = useLocation()
   const [anns, setAnns] = useState([])
-  const [newAnn, setNewAnn] = useState({ title: '', body: '' })
+  const [newAnn, setNewAnn] = useState({ title: '', body: '', image_url: '' })
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
   const [editing, setEditing] = useState(null)
@@ -36,23 +41,56 @@ const Announcements = ({ adminView = false }) => {
   const [schedules, setSchedules] = useState([]) /* agendamentos pendentes */
   const [membersList, setMembersList] = useState([])
 
+  /* Agendamento + imagem + audiência (função/cargo) */
+  const [schedDate, setSchedDate] = useState('')
+  const [schedTime, setSchedTime] = useState('')
+  const [audRoles, setAudRoles] = useState([]) /* funções que veem */
+  const [audCargos, setAudCargos] = useState([]) /* cargos que veem */
+  const [cargosList, setCargosList] = useState([])
+  const [imgUploading, setImgUploading] = useState(false)
+  const [meCargo, setMeCargo] = useState('')
+
   /* Gestão de informativos: somente admin na área admin */
   const canManage = adminView && role === 'admin'
+
+  /* Visibilidade: admin vê tudo; membro vê publicado + da sua função/cargo */
+  const isAdmin = role === 'admin'
+  const visibleAnns = anns.filter((a) =>
+    annVisible(a, { function_role: role, cargo: meCargo }, isAdmin)
+  )
 
   useEffect(() => {
     fetchAnns()
     fetchMembers()
     fetchSchedules()
+    fetchCargos()
     const loadMe = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser()
         setRole(user?.user_metadata?.function_role || 'membro')
+        if (user) {
+          try {
+            const { data: row } = await supabase
+              .from('members')
+              .select('cargo')
+              .eq('id', user.id)
+              .maybeSingle()
+            setMeCargo(row?.cargo || '')
+          } catch {
+            /* sem linha em members */
+          }
+        }
       } catch (err) {
         console.error('Erro ao carregar usuário:', err)
       }
     }
     loadMe()
   }, [])
+
+  const fetchCargos = async () => {
+    const { data, error } = await supabase.from('cargos').select('name').order('name')
+    if (!error && data) setCargosList(data)
+  }
 
   const fetchSchedules = async () => {
     const { data } = await supabase
@@ -83,6 +121,55 @@ const Announcements = ({ adminView = false }) => {
     else setAnns(data || [])
   }
 
+  /* Upload de imagem do informativo → bucket imagens-evento/pasta anuncios */
+  const uploadAnnImage = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setError('')
+    setOk('')
+    setImgUploading(true)
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) throw new Error('Faça login para enviar a imagem.')
+      const { data, error } = await supabase.storage
+        .from('imagens-evento')
+        .upload(`anuncios/${Date.now()}_${file.name}`, file, {
+          cacheControl: '3600',
+          upsert: false,
+        })
+      if (error) throw error
+      const { data: pub } = supabase.storage
+        .from('imagens-evento')
+        .getPublicUrl(data.path)
+      setNewAnn((n) => ({ ...n, image_url: pub.publicUrl }))
+      setOk('Imagem enviada. Salve o informativo pra publicar.')
+    } catch (err) {
+      const msg = err?.message || String(err)
+      setError(
+        msg.includes('row-level security') || msg.includes('policy')
+          ? 'Permissão negada pra upload. Rode as policies de storage do bucket imagens-evento.'
+          : `Erro no upload: ${msg}`
+      )
+    } finally {
+      setImgUploading(false)
+      e.target.value = ''
+    }
+  }
+
+  const resetForm = () => {
+    setNewAnn({ title: '', body: '', image_url: '' })
+    setSchedDate('')
+    setSchedTime('')
+    setAudRoles([])
+    setAudCargos([])
+    setEditing(null)
+  }
+
+  const cargoOptions = [...new Set([...CARGOS_COMUNS, ...cargosList.map((c) => c.name)])]
+
+  const toggleAud = (list, setList, value) =>
+    setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value])
+
   const saveAnn = async (e) => {
     e.preventDefault()
     setError('')
@@ -91,32 +178,65 @@ const Announcements = ({ adminView = false }) => {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
+    /* Agendamento (opcional) */
+    let scheduledAt = null
+    if (schedDate && schedTime) {
+      const d = new Date(`${schedDate}T${schedTime}`)
+      if (isNaN(d.getTime())) {
+        setError('Data/hora de agendamento inválida.')
+        return
+      }
+      if (d.getTime() <= Date.now()) {
+        setError('Agendamento deve ser data e hora no futuro.')
+        return
+      }
+      scheduledAt = d.toISOString()
+    }
+
+    /* Audiência: nada marcado = todo mundo vê */
+    const audience = audRoles.length || audCargos.length
+      ? { roles: audRoles, cargos: audCargos }
+      : null
+
+    const payload = {
+      title: newAnn.title,
+      body: newAnn.body,
+      image_url: newAnn.image_url || null,
+      scheduled_at: scheduledAt,
+      audience,
+    }
+
     if (editing) {
       // Update existing
       const { error } = await supabase
         .from('announcements')
-        .update({ title: newAnn.title, body: newAnn.body })
+        .update(payload)
         .eq('id', editing.id)
 
       if (error) {
         setError(error.message)
       } else {
         setOk('Informativo atualizado.')
-        setEditing(null)
-        setNewAnn({ title: '', body: '' })
+        resetForm()
         fetchAnns()
       }
     } else {
       // Create new
       const { error } = await supabase
         .from('announcements')
-        .insert([{ title: newAnn.title, body: newAnn.body, author_id: user.id }])
+        .insert([{ ...payload, author_id: user.id }])
 
       if (error) {
         setError(error.message)
       } else {
-        setNewAnn({ title: '', body: '' })
-        setOk('Informativo publicado.')
+        setOk(
+          scheduledAt
+            ? `Informativo agendado para ${new Date(scheduledAt).toLocaleString('pt-BR')}.`
+            : audience
+              ? 'Informativo publicado só para a função/cargo marcada.'
+              : 'Informativo publicado.'
+        )
+        resetForm()
         fetchAnns()
       }
     }
@@ -249,12 +369,152 @@ const Announcements = ({ adminView = false }) => {
     }
   }
 
+  /* Campos extras do formulário: imagem + agendamento + audiência */
+  const annExtras = (
+    <>
+      {/* ===== IMAGEM ===== */}
+      <div className="field">
+        <label>Imagem (opcional)</label>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <label className="btn btn-ghost btn-small" style={{ cursor: 'pointer', margin: 0 }}>
+            {imgUploading ? 'Enviando...' : newAnn.image_url ? 'Trocar imagem' : 'Enviar imagem'}
+            <input
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              disabled={imgUploading}
+              onChange={uploadAnnImage}
+            />
+          </label>
+          {newAnn.image_url && (
+            <>
+              <img
+                src={newAnn.image_url}
+                alt="Prévia da imagem"
+                style={{ maxHeight: 72, borderRadius: 6, border: '1px solid #ececec' }}
+                onError={(e) => { e.currentTarget.style.display = 'none' }}
+              />
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={() => setNewAnn((n) => ({ ...n, image_url: '' }))}
+              >
+                Remover
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* ===== AGENDAR ===== */}
+      <div className="field">
+        <label>Agendar publicação (opcional)</label>
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="an-sched-date">Data</label>
+            <input
+              id="an-sched-date"
+              type="date"
+              value={schedDate}
+              onChange={(e) => setSchedDate(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="an-sched-time">Hora</label>
+            <input
+              id="an-sched-time"
+              type="time"
+              value={schedTime}
+              onChange={(e) => setSchedTime(e.target.value)}
+            />
+          </div>
+        </div>
+        <small style={{ fontSize: '11px', color: '#666' }}>
+          {schedDate && schedTime
+            ? `Publica sozinho em ${new Date(`${schedDate}T${schedTime}`).toLocaleString('pt-BR')} — antes disso só o admin vê. `
+            : 'Em branco = publica agora. '}
+          {schedDate && schedTime && (
+            <button
+              type="button"
+              className="btn-link"
+              style={{ fontSize: 11 }}
+              onClick={() => { setSchedDate(''); setSchedTime('') }}
+            >
+              limpar
+            </button>
+          )}
+        </small>
+      </div>
+
+      {/* ===== AUDIÊNCIA: FUNÇÃO / CARGO ===== */}
+      <div className="field">
+        <label>Ver só para (opcional)</label>
+        <small style={{ fontSize: '11px', color: '#666', display: 'block', marginBottom: 6 }}>
+          Nada marcado = todos veem. Marque funções e/ou cargos pra restringir.
+        </small>
+
+        <div style={{ fontSize: 12, fontWeight: 700, color: '#173541', margin: '4px 0' }}>
+          Função
+        </div>
+        <div className="checkbox-list">
+          {ROLES.map((r) => (
+            <label key={r} className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={audRoles.includes(r)}
+                onChange={() => toggleAud(audRoles, setAudRoles, r)}
+              />
+              <span>{roleLabels[r]}</span>
+            </label>
+          ))}
+        </div>
+
+        <div style={{ fontSize: 12, fontWeight: 700, color: '#173541', margin: '10px 0 4px' }}>
+          Cargo
+        </div>
+        <div className="checkbox-list">
+          {cargoOptions.map((c) => (
+            <label key={c} className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={audCargos.includes(c)}
+                onChange={() => toggleAud(audCargos, setAudCargos, c)}
+              />
+              <span>{c}</span>
+            </label>
+          ))}
+        </div>
+
+        {(audRoles.length > 0 || audCargos.length > 0) && (
+          <small style={{ fontSize: '11px', color: '#1c7a4f', display: 'block', marginTop: 8 }}>
+            Só verão: {[...audRoles.map((r) => roleLabels[r]), ...audCargos].join(', ')}
+          </small>
+        )}
+      </div>
+    </>
+  )
+
   const setEditingAnn = (ann) => {
-    setEditing(true)
+    setEditing(ann)
     setNewAnn({
       title: ann.title,
       body: ann.body,
+      image_url: ann.image_url || '',
     })
+    const aud = ann.audience || {}
+    setAudRoles(aud.roles || [])
+    setAudCargos(aud.cargos || [])
+    if (ann.scheduled_at) {
+      const d = new Date(ann.scheduled_at)
+      setSchedDate(`${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`)
+      setSchedTime(`${pad2(d.getHours())}:${pad2(d.getMinutes())}`)
+    } else {
+      setSchedDate('')
+      setSchedTime('')
+    }
+    setError('')
+    setOk('')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
@@ -309,6 +569,8 @@ const Announcements = ({ adminView = false }) => {
               ></textarea>
             </div>
 
+            {annExtras}
+
             <div style={{ display: 'flex', gap: '16px', marginTop: '12px' }}>
               <button
                 type="submit"
@@ -319,7 +581,7 @@ const Announcements = ({ adminView = false }) => {
               <button
                 type="button"
                 className="btn btn-link"
-                onClick={() => setEditing(null)}
+                onClick={resetForm}
                 aria-label="Cancelar"
                 style={{ flex: 1 }}
               >
@@ -359,17 +621,19 @@ const Announcements = ({ adminView = false }) => {
               ></textarea>
             </div>
 
+            {annExtras}
+
             <div style={{ display: 'flex', gap: '16px', marginTop: '12px' }}>
               <button
                 type="submit"
                 className="btn btn-block"
               >
-                Publicar
+                {schedDate && schedTime ? 'Agendar' : 'Publicar'}
               </button>
               <button
                 type="button"
                 className="btn btn-link"
-                onClick={() => setNewAnn({ title: '', body: '' })}
+                onClick={resetForm}
                 aria-label="Cancelar"
               >
                 Cancelar
@@ -396,19 +660,46 @@ const Announcements = ({ adminView = false }) => {
             )}
           </div>
 
-          {anns.length === 0 ? (
+          {visibleAnns.length === 0 ? (
             <div className="empty">
               <h4>Nenhum informativo</h4>
               <p>{canManage ? 'Publice o primeiro usando o formulário acima.' : 'Volte em breve.'}</p>
             </div>
           ) : (
             <div className="list">
-              {anns.map((ann) => (
+              {visibleAnns.map((ann) => (
                 <article className="item" key={ann.id}>
                   <div className="item-head">
                     <h4 className="item-title">{ann.title}</h4>
-                    <span className="badge badge-blue">Informativo</span>
+                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      {annIsScheduled(ann) && (
+                        <span className="badge badge-amber" title={`Publica em ${new Date(ann.scheduled_at).toLocaleString('pt-BR')}`}>
+                          Agendado
+                        </span>
+                      )}
+                      {annAudienceLabels(ann, roleLabels).length > 0 && (
+                        <span className="badge badge-purple" title="Ver só para">
+                          Só: {annAudienceLabels(ann, roleLabels).join(', ')}
+                        </span>
+                      )}
+                      <span className="badge badge-blue">Informativo</span>
+                    </div>
                   </div>
+                  {ann.image_url && (
+                    <img
+                      src={ann.image_url}
+                      alt=""
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: 180,
+                        borderRadius: 8,
+                        border: '1px solid #ececec',
+                        display: 'block',
+                        marginTop: 6,
+                      }}
+                      onError={(e) => { e.currentTarget.style.display = 'none' }}
+                    />
+                  )}
                   {ann.body && <p className="item-desc">{ann.body}</p>}
                   <div className="item-meta">
                     <span>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { Icon } from './Icon'
+import { annVisible } from '../annVisibility'
 
 /* YouTube: extrai ID e thumbnail */
 const ytId = (url) => {
@@ -136,7 +137,27 @@ const Home = () => {
           .maybeSingle(),
       ])
       if (!vid.error) setVideos(vid.data || [])
-      if (!an.error) setAnns(an.data || [])
+      if (!an.error) {
+        /* Filtra por agendamento + audiência (função/cargo) */
+        let fr = 'membro'
+        let cargo = ''
+        try {
+          const { data: { user: u } } = await supabase.auth.getUser()
+          fr = u?.user_metadata?.function_role || 'membro'
+          if (u) {
+            const { data: row } = await supabase
+              .from('members')
+              .select('cargo')
+              .eq('id', u.id)
+              .maybeSingle()
+            cargo = row?.cargo || ''
+          }
+        } catch {
+          /* sem cargo */
+        }
+        const me = { function_role: fr, cargo }
+        setAnns((an.data || []).filter((x) => annVisible(x, me, fr === 'admin')))
+      }
       if (!ev.error) setEvents(ev.data || [])
       if (!vs.error) setVerse(vs.data || null)
       if (vid.error || an.error || ev.error) {
@@ -635,6 +656,21 @@ const Home = () => {
                     <h4 className="item-title">{ann.title}</h4>
                     <span className="badge badge-blue">Informativo</span>
                   </div>
+                  {ann.image_url && (
+                    <img
+                      src={ann.image_url}
+                      alt=""
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: 180,
+                        borderRadius: 8,
+                        border: '1px solid #ececec',
+                        display: 'block',
+                        marginTop: 6,
+                      }}
+                      onError={(e) => { e.currentTarget.style.display = 'none' }}
+                    />
+                  )}
                   {ann.body && <p className="item-desc">{ann.body}</p>}
                   <div className="item-meta">
                     <span>
