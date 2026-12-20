@@ -27,7 +27,7 @@ const tiles = [
   { key: 'cells', icon: 'grid', label: 'Células', desc: 'Grupos e líderes', path: '/admin/cells' },
   { key: 'contributions', icon: 'money', label: 'Dízimos', desc: 'Ofertas e contribuições', path: '/contributions' },
   { key: 'donations', icon: 'gift', label: 'Doações', desc: 'Produtos e categorias', path: '/donations' },
-  { key: 'announcements', icon: 'megaphone', label: 'Informativos', desc: 'Publicar e enviar push', path: '/admin/announcements' },
+  { key: 'announcements', icon: 'megaphone', label: 'Informativos', desc: 'Publicar informativos', path: '/admin/announcements' },
   { key: 'profile', icon: 'user', label: 'Meu Perfil', desc: 'Dados, email e senha', path: '/profile' },
   { key: 'members', icon: 'users', label: 'Membros', desc: 'Cadastro e gerenciamento de membros', path: '/members' },
 ]

@@ -31,57 +31,12 @@ const Home = () => {
   const [zoomImg, setZoomImg] = useState(null) /* imagem do evento ampliada */
   const [feedError, setFeedError] = useState('')
   const [shareCopy, setShareCopy] = useState('')
-  const [testMsg, setTestMsg] = useState('')
   const [verse, setVerse] = useState(null) /* versículo do dia */
   const [widgets, setWidgets] = useState({}) /* widget_key -> bool (Home) */
   const [banners, setBanners] = useState({}) /* section_key -> {image_url, link_url} */
   const [wOrder, setWOrder] = useState(
     ['videos', 'versiculos', 'eventos', 'informativos', 'doacoes']
   ) /* ordem das caixas na Home (Painel → Badges da Home) */
-
-  /* Teste de push local: mostra notificação igual o push real */
-  const testPush = async () => {
-    setTestMsg('')
-    try {
-      if (!('Notification' in window)) {
-        setTestMsg('Navegador não suporta notificações.')
-        return
-      }
-
-      let perm = Notification.permission
-      if (perm === 'default') perm = await Notification.requestPermission()
-      if (perm !== 'granted') {
-        setTestMsg('Permissão negada. Ative notificações nas configurações do navegador.')
-        return
-      }
-
-      const title = 'IPBA - Teste de push'
-      const body = 'Assim aparece a notificação push da igreja. Toque para abrir o app.'
-
-      if ('serviceWorker' in navigator) {
-        try {
-          const reg =
-            (await navigator.serviceWorker.getRegistration()) ||
-            (await navigator.serviceWorker.register('/sw.js'))
-          await reg.showNotification(title, {
-            body,
-            icon: '/icon-192.png',
-            badge: '/icon-192.png',
-            data: { url: '/home' },
-          })
-          setTestMsg('Notificação de teste enviada.')
-          return
-        } catch (e) {
-          console.warn('Service worker falhou, usando Notification direto:', e)
-        }
-      }
-
-      new Notification(title, { body, icon: '/icon-192.png' })
-      setTestMsg('Notificação de teste enviada.')
-    } catch (e) {
-      setTestMsg(`Erro ao testar: ${e.message}`)
-    }
-  }
 
   const isLeader = ['admin', 'pastor', 'presbitero', 'diakono'].includes(role)
 
@@ -386,26 +341,6 @@ const Home = () => {
           <div className="form-alert" role="alert">
             {feedError}
           </div>
-        )}
-
-        {/* ===== TESTE DE PUSH (somente admin) ===== */}
-        {role === 'admin' && (
-        <div
-          style={{
-            display: 'flex',
-            gap: 10,
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            marginBottom: 12,
-          }}
-        >
-          <button type="button" className="btn btn-ghost btn-small" onClick={testPush}>
-            Testar push
-          </button>
-          {testMsg && (
-            <small style={{ fontSize: '11px', color: '#666' }}>{testMsg}</small>
-          )}
-        </div>
         )}
 
         {/* ===== VÍDEOS DE CULTO (estilo YouTube) ===== */}
