@@ -18,6 +18,7 @@ const ytThumb = (url) => `https://img.youtube.com/vi/${ytId(url)}/hqdefault.jpg`
 const Home = () => {
   const navigate = useNavigate()
   const [user, setUser] = useState(null)
+  const [userName, setUserName] = useState('') /* nome do membro no topo */
   const [role, setRole] = useState('membro')
   const [loading, setLoading] = useState(true)
 
@@ -49,6 +50,20 @@ const Home = () => {
       }
       setUser(currentUser)
       setRole(currentUser.user_metadata?.function_role || 'membro')
+
+      /* Nome do membro no topo: tabela members > metadata > email */
+      let nome = currentUser.user_metadata?.name || ''
+      try {
+        const { data: row } = await supabase
+          .from('members')
+          .select('name')
+          .eq('id', currentUser.id)
+          .maybeSingle()
+        if (row?.name) nome = row.name
+      } catch { /* sem linha em members */ }
+      if (!nome && currentUser.email) nome = currentUser.email.split('@')[0]
+      setUserName(nome)
+
       setLoading(false)
       fetchFeed()
     }
@@ -310,6 +325,22 @@ const Home = () => {
             <div className="appbar-avatar">
               <Icon name="user" />
             </div>
+            {userName && (
+              <span
+                style={{
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: '#173541',
+                  maxWidth: 140,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+                title={userName}
+              >
+                {userName}
+              </span>
+            )}
             <span className="role-badge" style={{ background: getRoleColor(role) }}>
               {getRoleLabel(role)}
             </span>
