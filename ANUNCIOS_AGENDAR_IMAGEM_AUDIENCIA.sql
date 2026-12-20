@@ -29,3 +29,6 @@ with check (
 
 -- FIM. Tela Informativos (admin) ganha: upload de imagem, data/hora de
 -- publicação e seleção de funções/cargos que podem ver.
+
+-- Recarrega o cache do PostgREST (some "column not found in schema cache")
+notify pgrst, 'reload schema';
