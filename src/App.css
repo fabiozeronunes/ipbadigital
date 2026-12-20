@@ -1619,13 +1619,13 @@ a.btn {
 .tab-nav--pulse:hover,
 .tab-nav--pulse:focus-visible {
   animation: none;
-  background: rgba(47, 158, 110, 0.55);
-  color: #0d3f27;
+  background: rgba(34, 120, 82, 0.9);
+  color: #06281a;
 }
 
 .tab-nav--pulse:hover svg,
 .tab-nav--pulse:focus-visible svg {
-  stroke: #0d3f27;
+  stroke: #06281a;
 }
 
 /* ===== FIM PULSE ANIMATION ===== */
