@@ -21,6 +21,7 @@ import VerseOfDay from './components/VerseOfDay'
 import BottomNav from './components/BottomNav'
 import Donations from './components/Donations'
 import Jobs from './components/Jobs'
+import ChurchSettings from './components/ChurchSettings'
 import { fetchAppSettings, applyHeaderBg } from './settings'
 
 /* Telas logadas: conteúdo + menu inferior fixo em todas */
@@ -71,6 +72,7 @@ function App() {
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/admin/announcements" element={<Announcements adminView />} />
           <Route path="/vagas" element={<Jobs />} />
+          <Route path="/admin/church" element={<ChurchSettings />} />
         </Route>
       </Routes>
     </Router>
