@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { Icon } from './Icon'
+import AnnImage from '../AnnImage'
 import { annVisible } from '../annVisibility'
 
 /* YouTube: extrai ID e thumbnail */
@@ -657,19 +658,7 @@ const Home = () => {
                     <span className="badge badge-blue">Informativo</span>
                   </div>
                   {ann.image_url && (
-                    <img
-                      src={ann.image_url}
-                      alt=""
-                      style={{
-                        maxWidth: '100%',
-                        maxHeight: 180,
-                        borderRadius: 8,
-                        border: '1px solid #ececec',
-                        display: 'block',
-                        marginTop: 6,
-                      }}
-                      onError={(e) => { e.currentTarget.style.display = 'none' }}
-                    />
+                    <AnnImage src={ann.image_url} onZoom={setZoomImg} />
                   )}
                   {ann.body && <p className="item-desc">{ann.body}</p>}
                   <div className="item-meta">

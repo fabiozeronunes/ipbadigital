@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import AppBar from './AppBar'
-import { Icon } from './Icon'
+import AnnImage from '../AnnImage'
 import { annVisible, annIsScheduled, annAudienceLabels } from '../annVisibility'
 
 const ROLES = ['admin', 'pastor', 'presbitero', 'diakono', 'lider_celula', 'membro', 'visitante']
@@ -30,16 +30,7 @@ const Announcements = ({ adminView = false }) => {
   const [ok, setOk] = useState('')
   const [editing, setEditing] = useState(null)
   const [role, setRole] = useState('membro')
-  const [pushAudience, setPushAudience] = useState('all') /* all | role | members */
-  const [pushRole, setPushRole] = useState('membro')
-  const [pushMembers, setPushMembers] = useState([]) /* emails selecionados */
-  const [pushAnnId, setPushAnnId] = useState(null) /* informativo com painel push aberto */
-  const [pushSending, setPushSending] = useState(false)
-  const [pushMode, setPushMode] = useState('now') /* now | schedule */
-  const [sendDate, setSendDate] = useState('')
-  const [sendTime, setSendTime] = useState('')
-  const [schedules, setSchedules] = useState([]) /* agendamentos pendentes */
-  const [membersList, setMembersList] = useState([])
+  const [zoomImg, setZoomImg] = useState(null) /* imagem ampliada (clique) */
 
   /* Agendamento + imagem + audiência (função/cargo) */
   const [schedDate, setSchedDate] = useState('')
@@ -66,6 +57,15 @@ const Announcements = ({ adminView = false }) => {
     return () => window.removeEventListener('ipba:menu-click', reset)
   }, [])
 
+  /* Esc fecha a imagem ampliada */
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') setZoomImg(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   /* Visibilidade: admin vê tudo; membro vê publicado + da sua função/cargo */
   const isAdmin = role === 'admin'
   const visibleAnns = anns.filter((a) =>
@@ -74,8 +74,6 @@ const Announcements = ({ adminView = false }) => {
 
   useEffect(() => {
     fetchAnns()
-    fetchMembers()
-    fetchSchedules()
     fetchCargos()
     const loadMe = async () => {
       try {
@@ -103,25 +101,6 @@ const Announcements = ({ adminView = false }) => {
   const fetchCargos = async () => {
     const { data, error } = await supabase.from('cargos').select('name').order('name')
     if (!error && data) setCargosList(data)
-  }
-
-  const fetchSchedules = async () => {
-    const { data } = await supabase
-      .from('push_scheduled')
-      .select('*')
-      .eq('status', 'pending')
-      .order('send_at', { ascending: true })
-
-    setSchedules(data || [])
-  }
-
-  const fetchMembers = async () => {
-    const { data, error } = await supabase
-      .from('members')
-      .select('name, email, function_role')
-      .order('name', { ascending: true })
-
-    if (!error) setMembersList(data || [])
   }
 
   const fetchAnns = async () => {
@@ -264,121 +243,6 @@ const Announcements = ({ adminView = false }) => {
     } else {
       setOk('Informativo excluído.')
       fetchAnns()
-    }
-  }
-
-  /* --- Push: enviar informativo já publicado --- */
-  const togglePushPanel = (ann) => {
-    setError('')
-    setOk('')
-    setPushAnnId(pushAnnId === ann.id ? null : ann.id)
-    setPushAudience('all')
-    setPushRole('membro')
-    setPushMembers([])
-    setPushMode('now')
-    setSendDate('')
-    setSendTime('')
-    fetchSchedules()
-  }
-
-  const sendPush = async (ann) => {
-    setError('')
-    setOk('')
-    setPushSending(true)
-
-    try {
-      const target =
-        pushAudience === 'role'
-          ? pushRole
-          : pushAudience === 'members'
-            ? pushMembers
-            : undefined
-
-      const { data: fnData, error: fnError } = await supabase.functions.invoke(
-        'send-push',
-        { body: { title: ann.title, body: ann.body, audience: pushAudience, target } }
-      )
-
-      if (fnError) {
-        setError('Push não enviado (função send-push indisponível).')
-      } else if (fnData?.sent > 0) {
-        let msg = `Push enviado para ${fnData.sent} dispositivo(s).`
-        if (fnData.failed > 0) msg += ` ${fnData.failed} falhou.`
-        setOk(msg)
-        setPushAnnId(null)
-      } else {
-        setError('Nenhum dispositivo inscrito para receber push.')
-      }
-    } catch (e) {
-      console.error('Erro ao enviar push:', e)
-      setError('Push não enviado (erro na função send-push).')
-    } finally {
-      setPushSending(false)
-    }
-  }
-
-  /* --- Push agendado (pg_cron envia sozinho) --- */
-  const schedulePush = async (ann) => {
-    setError('')
-    setOk('')
-
-    if (!sendDate || !sendTime) {
-      setError('Escolha a data e a hora do envio.')
-      return
-    }
-
-    const sendAt = new Date(`${sendDate}T${sendTime}`)
-    if (isNaN(sendAt.getTime())) {
-      setError('Data/hora inválida.')
-      return
-    }
-    if (sendAt.getTime() <= Date.now()) {
-      setError('Escolha data e hora no futuro.')
-      return
-    }
-
-    const target =
-      pushAudience === 'role'
-        ? pushRole
-        : pushAudience === 'members'
-          ? pushMembers
-          : null
-
-    const { error } = await supabase.from('push_scheduled').insert({
-      ann_id: ann.id,
-      title: ann.title,
-      body: ann.body,
-      audience: pushAudience,
-      target,
-      send_at: sendAt.toISOString(),
-    })
-
-    if (error) {
-      setError(error.message)
-    } else {
-      setOk(`Envio agendado para ${sendAt.toLocaleString('pt-BR')}.`)
-      setSendDate('')
-      setSendTime('')
-      setPushMode('now')
-      fetchSchedules()
-    }
-  }
-
-  const cancelSchedule = async (id) => {
-    setError('')
-    setOk('')
-
-    const { error } = await supabase
-      .from('push_scheduled')
-      .delete()
-      .eq('id', id)
-      .eq('status', 'pending')
-
-    if (error) {
-      setError(error.message)
-    } else {
-      setOk('Agendamento cancelado.')
-      fetchSchedules()
     }
   }
 
@@ -700,19 +564,7 @@ const Announcements = ({ adminView = false }) => {
                     </div>
                   </div>
                   {ann.image_url && (
-                    <img
-                      src={ann.image_url}
-                      alt=""
-                      style={{
-                        maxWidth: '100%',
-                        maxHeight: 180,
-                        borderRadius: 8,
-                        border: '1px solid #ececec',
-                        display: 'block',
-                        marginTop: 6,
-                      }}
-                      onError={(e) => { e.currentTarget.style.display = 'none' }}
-                    />
+                    <AnnImage src={ann.image_url} onZoom={setZoomImg} />
                   )}
                   {ann.body && <p className="item-desc">{ann.body}</p>}
                   <div className="item-meta">
@@ -745,189 +597,6 @@ const Announcements = ({ adminView = false }) => {
                     </div>
                   </div>
 
-                  {/* ===== PUSH: botão + painel (somente admin) ===== */}
-                  {canManage && (
-                  <div className="item-actions" style={{ marginTop: 10 }}>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-small"
-                      onClick={() => togglePushPanel(ann)}
-                      aria-expanded={pushAnnId === ann.id}
-                    >
-                      {pushAnnId === ann.id ? 'Fechar push' : 'Publicar Push'}
-                    </button>
-                  </div>
-                  )}
-
-                  {canManage && pushAnnId === ann.id && (
-                    <div className="edit-form">
-                      <div className="field">
-                        <label htmlFor={`push-aud-${ann.id}`}>Enviar push para</label>
-                        <select
-                          id={`push-aud-${ann.id}`}
-                          value={pushAudience}
-                          onChange={(e) => setPushAudience(e.target.value)}
-                        >
-                          <option value="all">Todos os membros</option>
-                          <option value="role">Categoria (função)</option>
-                          <option value="members">Membros específicos</option>
-                        </select>
-                      </div>
-
-                      {pushAudience === 'role' && (
-                        <div className="field">
-                          <label htmlFor={`push-role-${ann.id}`}>Categoria</label>
-                          <select
-                            id={`push-role-${ann.id}`}
-                            value={pushRole}
-                            onChange={(e) => setPushRole(e.target.value)}
-                          >
-                            {ROLES.map((r) => (
-                              <option key={r} value={r}>{roleLabels[r]}</option>
-                            ))}
-                          </select>
-                        </div>
-                      )}
-
-                      {pushAudience === 'members' && (
-                        <div className="field">
-                          <label>Marque os membros que receberão</label>
-
-                          <div className="checkbox-list">
-                            {membersList.length === 0 ? (
-                              <small style={{ fontSize: '11px', color: '#666' }}>
-                                Nenhum membro carregado
-                              </small>
-                            ) : (
-                              membersList.map((m) => (
-                                <label key={m.email} className="checkbox-row">
-                                  <input
-                                    type="checkbox"
-                                    checked={pushMembers.includes(m.email)}
-                                    onChange={(e) =>
-                                      setPushMembers((prev) =>
-                                        e.target.checked
-                                          ? [...prev, m.email]
-                                          : prev.filter((em) => em !== m.email)
-                                      )
-                                    }
-                                  />
-                                  <span>
-                                    {m.name} ({roleLabels[m.function_role] || m.function_role})
-                                  </span>
-                                </label>
-                              ))
-                            )}
-                          </div>
-
-                          <div className="edit-actions">
-                            <button
-                              type="button"
-                              className="btn btn-ghost btn-small"
-                              onClick={() =>
-                                setPushMembers(membersList.map((m) => m.email))
-                              }
-                            >
-                              Marcar todos
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-ghost btn-small"
-                              onClick={() => setPushMembers([])}
-                            >
-                              Limpar
-                            </button>
-                          </div>
-
-                          {pushMembers.length > 0 && (
-                            <small style={{ fontSize: '11px', color: '#666' }}>
-                              {pushMembers.length} membro(s) marcado(s)
-                            </small>
-                          )}
-                        </div>
-                      )}
-
-                      <div className="edit-actions">
-                        <button
-                          type="button"
-                          className="btn btn-small"
-                          onClick={() => sendPush(ann)}
-                          disabled={pushSending}
-                        >
-                          {pushSending ? 'Enviando...' : 'Enviar agora'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-small"
-                          onClick={() => setPushMode(pushMode === 'schedule' ? 'now' : 'schedule')}
-                        >
-                          {pushMode === 'schedule' ? 'Voltar' : 'Agendar'}
-                        </button>
-                      </div>
-
-                      {pushMode === 'schedule' && (
-                        <>
-                          <div className="field-row">
-                            <div className="field">
-                              <label htmlFor={`push-date-${ann.id}`}>Data</label>
-                              <input
-                                id={`push-date-${ann.id}`}
-                                type="date"
-                                value={sendDate}
-                                onChange={(e) => setSendDate(e.target.value)}
-                              />
-                            </div>
-                            <div className="field">
-                              <label htmlFor={`push-time-${ann.id}`}>Hora</label>
-                              <input
-                                id={`push-time-${ann.id}`}
-                                type="time"
-                                value={sendTime}
-                                onChange={(e) => setSendTime(e.target.value)}
-                              />
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            className="btn btn-block btn-small"
-                            onClick={() => schedulePush(ann)}
-                          >
-                            Agendar envio
-                          </button>
-                        </>
-                      )}
-
-                      {/* Agendamentos pendentes deste informativo */}
-                      {schedules
-                        .filter((s) => s.ann_id === ann.id)
-                        .map((s) => (
-                          <div
-                            key={s.id}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 8,
-                              marginTop: 8,
-                              fontSize: '12px',
-                              color: '#5f5f5f',
-                            }}
-                          >
-                            <span>
-                              <Icon name="calendar" />{' '}
-                              Agendado: {new Date(s.send_at).toLocaleString('pt-BR')}
-                            </span>
-                            <button
-                              type="button"
-                              className="btn btn-danger-ghost btn-small"
-                              onClick={() => cancelSchedule(s.id)}
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        ))}
-                    </div>
-                  )}
                 </article>
               ))}
             </div>
@@ -946,6 +615,31 @@ const Announcements = ({ adminView = false }) => {
             </>
           )}
         </section>
+
+        {/* ===== IMAGEM AMPLIADA (clique fecha) ===== */}
+        {zoomImg && (
+          <div
+            onClick={() => setZoomImg(null)}
+            role="presentation"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0,0,0,0.85)',
+              zIndex: 10000,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 16,
+              cursor: 'zoom-out',
+            }}
+          >
+            <img
+              src={zoomImg}
+              alt=""
+              style={{ maxWidth: '100%', maxHeight: '90vh', objectFit: 'contain', borderRadius: 8 }}
+            />
+          </div>
+        )}
       </main>
     </div>
   )
