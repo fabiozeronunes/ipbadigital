@@ -26,6 +26,7 @@ const Home = () => {
   const [videos, setVideos] = useState([])
   const [anns, setAnns] = useState([])
   const [events, setEvents] = useState([])
+  const [jobs, setJobs] = useState([]) /* vagas aprovadas (badge da Home) */
   const [annDraft, setAnnDraft] = useState({ title: '', body: '' })
   const [showAnnForm, setShowAnnForm] = useState(false)
   const [playing, setPlaying] = useState(null)
@@ -36,7 +37,7 @@ const Home = () => {
   const [widgets, setWidgets] = useState({}) /* widget_key -> bool (Home) */
   const [banners, setBanners] = useState({}) /* section_key -> {image_url, link_url} */
   const [wOrder, setWOrder] = useState(
-    ['videos', 'versiculos', 'eventos', 'informativos', 'doacoes']
+    ['videos', 'versiculos', 'eventos', 'informativos', 'doacoes', 'vagas']
   ) /* ordem das caixas na Home (Painel → Badges da Home) */
 
   const isLeader = ['admin', 'pastor', 'presbitero', 'diakono'].includes(role)
@@ -85,7 +86,7 @@ const Home = () => {
   const fetchFeed = async () => {
     try {
       const today = new Date().toISOString().slice(0, 10)
-      const [vid, an, ev, vs] = await Promise.all([
+      const [vid, an, ev, vs, jb] = await Promise.all([
         supabase.from('worship_services')
           .select('*')
           .not('video_url', 'is', null)
@@ -106,6 +107,11 @@ const Home = () => {
           .order('verse_date', { ascending: false })
           .limit(1)
           .maybeSingle(),
+        supabase.from('jobs')
+          .select('*')
+          .eq('status', 'aprovado')
+          .order('created_at', { ascending: false })
+          .limit(4),
       ])
       if (!vid.error) setVideos(vid.data || [])
       if (!an.error) {
@@ -131,6 +137,7 @@ const Home = () => {
       }
       if (!ev.error) setEvents(ev.data || [])
       if (!vs.error) setVerse(vs.data || null)
+      if (!jb.error) setJobs(jb.data || []) /* tabela jobs pode não existir ainda */
       if (vid.error || an.error || ev.error) {
         setFeedError('Informativos/Eventos ainda não criados no banco: rode o arquivo RODAR_NO_SUPABASE.sql no SQL Editor do Supabase.')
       }
@@ -161,7 +168,7 @@ const Home = () => {
         .from('home_widgets')
         .select('widget_key, sort_order')
       if (!error && data && data.length > 0) {
-        const def = ['videos', 'versiculos', 'eventos', 'informativos', 'doacoes']
+        const def = ['videos', 'versiculos', 'eventos', 'informativos', 'doacoes', 'vagas']
         const sorted = [...data].sort(
           (a, b) =>
             (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
@@ -659,6 +666,67 @@ const Home = () => {
               </div>
             </article>
           </div>
+        </section>
+        )}
+
+        {/* ===== VAGAS ===== */}
+        {show('vagas') && (
+        <section className="feed-section" aria-label="Vagas" style={{ order: homeOrder('vagas') }}>
+          <div className="feed-head">
+            <h3 className="feed-title">Vagas</h3>
+            <button type="button" className="btn-link" onClick={() => navigate('/vagas')}>
+              Ver todas
+            </button>
+          </div>
+          {renderBanner('vagas')}
+          {jobs.length === 0 ? (
+            <div className="empty">
+              <h4>Nenhuma vaga no momento</h4>
+              <p>Cadastre ou consulte vagas pelo botão Ver todas.</p>
+            </div>
+          ) : (
+            <div className="list">
+              {jobs.map((job) => {
+                const digits = String(job.contato_whatsapp || '').replace(/\D/g, '')
+                const wa = digits
+                  ? `https://wa.me/${digits.startsWith('55') ? digits : `55${digits}`}`
+                  : null
+                return (
+                  <article className="item" key={job.id}>
+                    <div className="item-head">
+                      <h4 className="item-title">{job.tipo_servico}</h4>
+                      <span className={`badge ${job.tipo_vaga === 'temporaria' ? 'badge-purple' : 'badge-blue'}`}>
+                        {job.tipo_vaga === 'temporaria' ? 'Temporária' : 'Efetiva'}
+                      </span>
+                    </div>
+                    <p className="item-desc">
+                      {[job.local, job.horario].filter(Boolean).join(' • ')}
+                      {job.beneficios ? ` • ${job.beneficios}` : ''}
+                    </p>
+                    <div className="item-actions">
+                      {wa && (
+                        <a
+                          className="btn btn-ghost btn-small"
+                          href={wa}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Icon name="whatsapp" width="14" height="14" /> WhatsApp
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-small"
+                        onClick={() => navigate('/vagas')}
+                      >
+                        Ver vaga
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
         </section>
         )}
       </main>

@@ -27,6 +27,7 @@ const tiles = [
   { key: 'cells', icon: 'grid', label: 'Células', desc: 'Grupos e líderes', path: '/admin/cells' },
   { key: 'contributions', icon: 'money', label: 'Dízimos', desc: 'Ofertas e contribuições', path: '/contributions' },
   { key: 'donations', icon: 'gift', label: 'Doações', desc: 'Produtos e categorias', path: '/donations?gestao=1' },
+  { key: 'vagas', icon: 'vagas', label: 'Vagas', desc: 'Vagas de emprego e serviço', path: '/vagas' },
   { key: 'announcements', icon: 'megaphone', label: 'Informativos', desc: 'Publicar informativos', path: '/admin/announcements' },
   { key: 'profile', icon: 'user', label: 'Meu Perfil', desc: 'Dados, email e senha', path: '/profile' },
   { key: 'members', icon: 'users', label: 'Membros', desc: 'Cadastro e gerenciamento de membros', path: '/members' },
@@ -39,6 +40,7 @@ const homeWidgets = [
   { key: 'eventos', label: 'Eventos' },
   { key: 'informativos', label: 'Informativos' },
   { key: 'doacoes', label: 'Doações' },
+  { key: 'vagas', label: 'Vagas' },
 ]
 
 const AdminPanel = () => {
