@@ -17,12 +17,27 @@ const TIPOS = [
 
 const emptyForm = {
   tipo_vaga: 'efetiva',
+  contratacao: 'clt',
   local: '',
   horario: '',
   tipo_servico: '',
   beneficios: '',
   contato_whatsapp: '',
 }
+
+/* Filtro da lista: tipo de vaga + tipo de contratação */
+const FILTROS = [
+  ['', 'Todas'],
+  ['efetiva', 'Efetiva'],
+  ['temporaria', 'Temporária'],
+  ['clt', 'CLT'],
+  ['prestacao', 'Prestação de serviços'],
+]
+
+const CONTRATACOES = [
+  ['clt', 'CLT'],
+  ['prestacao', 'Prestação de serviços'],
+]
 
 const waLink = (phone) => {
   const digits = String(phone || '').replace(/\D/g, '')
@@ -36,6 +51,7 @@ const Jobs = () => {
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState(emptyForm)
   const [editId, setEditId] = useState(null)
+  const [filtro, setFiltro] = useState('') /* '' = todas */
   const [isLeader, setIsLeader] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [myMemberId, setMyMemberId] = useState(null)
@@ -43,9 +59,18 @@ const Jobs = () => {
   const [ok, setOk] = useState('')
 
   /* Membro vê aprovadas + as próprias; líder vê tudo (RLS já garante) */
-  const visibleJobs = isLeader
+  const byRole = isLeader
     ? jobs
     : jobs.filter((j) => j.status === 'aprovado' || j.member_id === myMemberId)
+
+  /* Filtro: efetiva/temporária casa no tipo_vaga; clt/prestacao na contratacao */
+  const visibleJobs = filtro
+    ? byRole.filter((j) =>
+        filtro === 'efetiva' || filtro === 'temporaria'
+          ? j.tipo_vaga === filtro
+          : j.contratacao === filtro
+      )
+    : byRole
 
   const checkRole = async () => {
     try {
@@ -191,6 +216,7 @@ const Jobs = () => {
     setEditId(job.id)
     setForm({
       tipo_vaga: job.tipo_vaga || 'efetiva',
+      contratacao: job.contratacao || 'clt',
       local: job.local || '',
       horario: job.horario || '',
       tipo_servico: job.tipo_servico || '',
@@ -232,6 +258,23 @@ const Jobs = () => {
                     name="job-tipo"
                     checked={form.tipo_vaga === val}
                     onChange={() => setForm({ ...form, tipo_vaga: val })}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="field">
+            <label>Tipo de contratação</label>
+            <div className="perm-grid">
+              {CONTRATACOES.map(([val, label]) => (
+                <label className="perm-item" key={val}>
+                  <input
+                    type="radio"
+                    name="job-contratacao"
+                    checked={form.contratacao === val}
+                    onChange={() => setForm({ ...form, contratacao: val })}
                   />
                   <span>{label}</span>
                 </label>
@@ -315,9 +358,29 @@ const Jobs = () => {
           )}
         </form>
 
+        {/* ===== FILTRO ===== */}
+        <div className="panel">
+          <div className="panel-title">Buscar vagas</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {FILTROS.map(([val, label]) => (
+              <button
+                key={val || 'todas'}
+                type="button"
+                className={`btn btn-small ${filtro === val ? '' : 'btn-ghost'}`}
+                aria-pressed={filtro === val}
+                onClick={() => setFiltro(val)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* ===== LISTA ===== */}
         <div className="panel">
-          <div className="panel-title">Vagas ({visibleJobs.length})</div>
+          <div className="panel-title">
+            Vagas ({visibleJobs.length}{filtro ? ` de ${byRole.length}` : ''})
+          </div>
 
           {loading ? (
             <div className="empty"><h4>Carregando...</h4></div>
@@ -341,6 +404,11 @@ const Jobs = () => {
                       <span className={`badge ${job.tipo_vaga === 'temporaria' ? 'badge-purple' : 'badge-blue'}`}>
                         {job.tipo_vaga === 'temporaria' ? 'Temporária' : 'Efetiva'}
                       </span>
+                      {job.contratacao && (
+                        <span className="badge badge-green">
+                          {CONTRATACOES.find(([v]) => v === job.contratacao)?.[1] || job.contratacao}
+                        </span>
+                      )}
                     </div>
                   </div>
 

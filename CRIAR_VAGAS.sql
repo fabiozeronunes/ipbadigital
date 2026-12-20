@@ -8,6 +8,7 @@ create table if not exists jobs (
   id uuid primary key default gen_random_uuid(),
   member_id uuid references members(id) on delete set null,
   tipo_vaga text not null default 'efetiva',   -- temporaria | efetiva
+  contratacao text not null default 'clt',     -- clt | prestacao
   local text,
   horario text,
   tipo_servico text,
@@ -18,6 +19,9 @@ create table if not exists jobs (
 );
 
 alter table jobs enable row level security;
+
+-- Coluna nova pra quem já criou a tabela antes
+alter table jobs add column if not exists contratacao text not null default 'clt';
 
 grant select, insert, update, delete on jobs to authenticated;
 
