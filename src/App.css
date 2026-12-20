@@ -1613,4 +1613,20 @@ a.btn {
   box-shadow: 0 0 0 0 rgba(47, 158, 110, 0.5);
 }
 
+/* Hover do item com aviso: pulsa devagar em verde */
+@keyframes tab-hover-green {
+  0%, 100% { background: rgba(47, 158, 110, 0.08); color: #1c7a4f; }
+  50% { background: rgba(47, 158, 110, 0.28); color: #1c7a4f; }
+}
+
+.tab-nav--pulse:hover,
+.tab-nav--pulse:focus-visible {
+  animation: tab-hover-green 3s ease-in-out infinite;
+}
+
+.tab-nav--pulse:hover svg,
+.tab-nav--pulse:focus-visible svg {
+  stroke: #2f9e6e;
+}
+
 /* ===== FIM PULSE ANIMATION ===== */

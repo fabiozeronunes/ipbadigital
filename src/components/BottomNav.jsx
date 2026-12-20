@@ -266,22 +266,27 @@ const BottomNav = ({showNotificationBanner}) => {
           onMouseLeave={onHoverLeave}
         >
           <div className="tabs-scroller" ref={scrollerRef}>
-            {items.map((item) => (
+            {items.map((item) => {
+              const showBadge =
+                (showNotificationBanner && (item.key === 'announcements' || item.key === 'donations'))
+                || (item.key === 'announcements' && newAnn)
+              return (
               <button
                 key={item.key}
                 type="button"
-                className={location.pathname === item.path ? 'tab-nav active' : 'tab-nav'}
+                className={
+                  (location.pathname === item.path ? 'tab-nav active' : 'tab-nav')
+                  + (showBadge ? ' tab-nav--pulse' : '')
+                }
                 onClick={() => navigate(item.path)}
                 aria-current={location.pathname === item.path ? 'page' : undefined}
               >
                 <Icon name={item.icon} />
                 <span>{item.label}</span>
-                {((showNotificationBanner && (item.key === 'announcements' || item.key === 'donations'))
-                  || (item.key === 'announcements' && newAnn)) && (
-                  <span className="pulse-badge" />
-                )}
+                {showBadge && <span className="pulse-badge" />}
               </button>
-            ))}
+              )
+            })}
           </div>
         </div>
       </div>
