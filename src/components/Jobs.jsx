@@ -10,14 +10,9 @@ import { Icon } from './Icon'
 
 const LEADER_ROLES = ['admin', 'pastor', 'presbitero', 'diakono']
 
-const TIPOS = [
-  ['efetiva', 'Efetiva'],
-  ['temporaria', 'Temporária'],
-]
-
 const emptyForm = {
-  tipo_vaga: 'efetiva',
-  contratacao: 'clt',
+  tipo_vaga: '',
+  contratacao: '',
   local: '',
   horario: '',
   tipo_servico: '',
@@ -34,10 +29,22 @@ const FILTROS = [
   ['prestacao', 'Prestação de serviços'],
 ]
 
+const TIPOS_VAGA = [
+  ['efetiva', 'Efetiva'],
+  ['temporaria', 'Temporária'],
+]
+
 const CONTRATACOES = [
   ['clt', 'CLT'],
   ['prestacao', 'Prestação de serviços'],
 ]
+
+/* Checkbox de escolha única: marca, desmarca (valor '') e troca */
+const checkUnico = (valorAtual, val, setValor) => ({
+  type: 'checkbox',
+  checked: valorAtual === val,
+  onChange: () => setValor(valorAtual === val ? '' : val),
+})
 
 const waLink = (phone) => {
   const digits = String(phone || '').replace(/\D/g, '')
@@ -215,8 +222,8 @@ const Jobs = () => {
     setOk('')
     setEditId(job.id)
     setForm({
-      tipo_vaga: job.tipo_vaga || 'efetiva',
-      contratacao: job.contratacao || 'clt',
+      tipo_vaga: job.tipo_vaga || '',
+      contratacao: job.contratacao || '',
       local: job.local || '',
       horario: job.horario || '',
       tipo_servico: job.tipo_servico || '',
@@ -250,15 +257,10 @@ const Jobs = () => {
 
           <div className="field">
             <label>Tipo de vaga</label>
-            <div className="perm-grid">
-              {TIPOS.map(([val, label]) => (
-                <label className="perm-item" key={val}>
-                  <input
-                    type="radio"
-                    name="job-tipo"
-                    checked={form.tipo_vaga === val}
-                    onChange={() => setForm({ ...form, tipo_vaga: val })}
-                  />
+            <div className="checkbox-list">
+              {TIPOS_VAGA.map(([val, label]) => (
+                <label key={val} className="checkbox-row">
+                  <input {...checkUnico(form.tipo_vaga, val, (v) => setForm({ ...form, tipo_vaga: v }))} />
                   <span>{label}</span>
                 </label>
               ))}
@@ -267,15 +269,13 @@ const Jobs = () => {
 
           <div className="field">
             <label>Tipo de contratação</label>
-            <div className="perm-grid">
+            <small className="field-hint" style={{ display: 'block', marginBottom: 6 }}>
+              Independente do tipo de vaga — marque só o que a vaga exige.
+            </small>
+            <div className="checkbox-list">
               {CONTRATACOES.map(([val, label]) => (
-                <label className="perm-item" key={val}>
-                  <input
-                    type="radio"
-                    name="job-contratacao"
-                    checked={form.contratacao === val}
-                    onChange={() => setForm({ ...form, contratacao: val })}
-                  />
+                <label key={val} className="checkbox-row">
+                  <input {...checkUnico(form.contratacao, val, (v) => setForm({ ...form, contratacao: v }))} />
                   <span>{label}</span>
                 </label>
               ))}
@@ -401,9 +401,11 @@ const Jobs = () => {
                           Pendente
                         </span>
                       )}
-                      <span className={`badge ${job.tipo_vaga === 'temporaria' ? 'badge-purple' : 'badge-blue'}`}>
-                        {job.tipo_vaga === 'temporaria' ? 'Temporária' : 'Efetiva'}
-                      </span>
+                      {job.tipo_vaga && (
+                        <span className={`badge ${job.tipo_vaga === 'temporaria' ? 'badge-purple' : 'badge-blue'}`}>
+                          {job.tipo_vaga === 'temporaria' ? 'Temporária' : 'Efetiva'}
+                        </span>
+                      )}
                       {job.contratacao && (
                         <span className="badge badge-green">
                           {CONTRATACOES.find(([v]) => v === job.contratacao)?.[1] || job.contratacao}
