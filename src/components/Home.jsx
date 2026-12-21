@@ -4,7 +4,7 @@ import { supabase } from '../supabaseClient'
 import { Icon } from './Icon'
 import AnnImage from '../AnnImage'
 import { annVisible } from '../annVisibility'
-import { fetchAppSettings, applyHeaderBg, applyFooterBg } from '../settings'
+import { fetchAppSettings, applyHeaderBg, applyFooterBg, applyFontColor, initFooterFont } from '../settings'
 
 /* YouTube: extrai ID e thumbnail */
 const ytId = (url) => {
