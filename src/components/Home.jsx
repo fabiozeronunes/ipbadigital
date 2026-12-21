@@ -82,6 +82,7 @@ const Home = () => {
       applyHeaderBg(s.header_bg)
       applyFooterBg(s.footer_bg)
       applyFontColor(s.footer_font)
+    })
   }, [])  /* run on every mount (Ctrl+F5, novo navegador) */
   /* Ajustes da app: logo + cor do cabeçalho + dados da igreja (footer) */
 

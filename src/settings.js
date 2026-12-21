@@ -53,3 +53,11 @@ export const initFooterFont = () => {
     localStorage.setItem('app_font_color', '#ffffff')
   }
 }
+
+/* Cor da fonte do rodapé/cabeçalho (--footer-font + cache p/ próxima carga) */
+export const applyFontColor = (color) => {
+  const hex = /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : '#ffffff'
+  document.documentElement.style.setProperty('--footer-font', hex)
+  document.documentElement.style.setProperty('--appbar-font', hex)
+  localStorage.setItem('app_font_color', hex)
+}

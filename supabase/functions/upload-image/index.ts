@@ -50,25 +50,14 @@ serve(async (req) => {
       return json({ error: error.message }, 500)
     }
 
-    // Gerar URL assinada (funciona com bucket privado ou público)
-    // Usa getSignedUrl para URLs seguras que expiram em 24h
-    const { data: signedUrl } = supabase.storage
+    // Gerar URL pública (bucket é Público, usa getPublicUrl)
+    // URL direta, funciona sem token JWT
+    const { data: { publicUrl } } = supabase.storage
       .from('imagens-evento')
-      .getSignedUrl(filePath, 86400) // 24 hours in seconds
-
-    // A URL assinada já vem completa, mas getPublicUrl pode ser mais simples se bucket for público
-    // Alternativa descomentada abaixo se bucket for público:
-    // const { data: signedUrl } = supabase.storage
-    //   .from('imagens-evento')
-    //   .getPublicUrl(filePath)
-
-    // Alternativa: URL assinada com expiry
-    // const { data: signedUrl } = supabase.storage
-    //   .from('event-banners')
-    //   .getSignedUrl(filePath, 86400) // 24 hours
+      .getPublicUrl(filePath);  // URL direta, funciona com bucket Público
 
     return json({
-      url: signedUrl.publicUrl,
+      url: publicUrl,
       path: filePath,
       key: data?.key ?? filePath,
     })
