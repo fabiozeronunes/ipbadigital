@@ -16,6 +16,15 @@ const ytId = (url) => {
 
 const ytThumb = (url) => `https://img.youtube.com/vi/${ytId(url)}/hqdefault.jpg`
 
+/* Data 'YYYY-MM-DD' vale em UTC (não desloca um dia pra trás) */
+const fmtDate = (s) => {
+  if (!s) return ''
+  const d = new Date(s)
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(s))
+    ? d.toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+    : d.toLocaleDateString('pt-BR')
+}
+
 const Home = () => {
   const navigate = useNavigate()
   const [user, setUser] = useState(null)
@@ -24,7 +33,6 @@ const Home = () => {
   const [loading, setLoading] = useState(true)
 
   /* Feed da home */
-  const [videos, setVideos] = useState([])
   const [anns, setAnns] = useState([])
   const [events, setEvents] = useState([])
   const [annDraft, setAnnDraft] = useState({ title: '', body: '' })
@@ -37,9 +45,10 @@ const Home = () => {
   const [widgets, setWidgets] = useState({}) /* widget_key -> bool (Home) */
   const [banners, setBanners] = useState({}) /* section_key -> {image_url, link_url} */
   const [wOrder, setWOrder] = useState(
-    ['videos', 'versiculos', 'eventos', 'informativos', 'doacoes', 'vagas']
+    ['versiculos', 'eventos', 'cultos', 'informativos', 'doacoes', 'vagas']
   ) /* ordem das caixas na Home (Painel → Badges da Home) */
   const [appSet, setAppSet] = useState(null) /* logomarca + dados da igreja */
+  const [lastCult, setLastCult] = useState(null) /* último culto realizado */
 
   const isLeader = ['admin', 'pastor', 'presbitero', 'diakono'].includes(role)
 
@@ -97,16 +106,11 @@ const Home = () => {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  /* Vídeos de culto + informativos + eventos + versículo */
+  /* Informativos + eventos + versículo + último culto */
   const fetchFeed = async () => {
     try {
       const today = new Date().toISOString().slice(0, 10)
-      const [vid, an, ev, vs] = await Promise.all([
-        supabase.from('worship_services')
-          .select('*')
-          .not('video_url', 'is', null)
-          .order('date', { ascending: false })
-          .limit(10),
+      const [an, ev, vs, cl] = await Promise.all([
         supabase.from('announcements')
           .select('*')
           .order('created_at', { ascending: false })
@@ -122,8 +126,12 @@ const Home = () => {
           .order('verse_date', { ascending: false })
           .limit(1)
           .maybeSingle(),
+        supabase.from('worship_services') /* últimos cultos realizados (badge Cultos) */
+          .select('*')
+          .lte('date', today)
+          .order('date', { ascending: false })
+          .limit(5),
       ])
-      if (!vid.error) setVideos(vid.data || [])
       if (!an.error) {
         /* Filtra por agendamento + audiência (função/cargo) */
         let fr = 'membro'
@@ -147,7 +155,12 @@ const Home = () => {
       }
       if (!ev.error) setEvents(ev.data || [])
       if (!vs.error) setVerse(vs.data || null)
-      if (vid.error || an.error || ev.error) {
+      if (cl && !cl.error) {
+        /* Prefere o último culto que tem vídeo; senão, o último realizado */
+        const rows = cl.data || []
+        setLastCult(rows.find((r) => r.video_url) || rows[0] || null)
+      }
+      if (an.error || ev.error) {
         setFeedError('Informativos/Eventos ainda não criados no banco: rode o arquivo RODAR_NO_SUPABASE.sql no SQL Editor do Supabase.')
       }
     } catch (e) {
@@ -177,13 +190,13 @@ const Home = () => {
         .from('home_widgets')
         .select('widget_key, sort_order')
       if (!error && data && data.length > 0) {
-        const def = ['videos', 'versiculos', 'eventos', 'informativos', 'doacoes', 'vagas']
+        const def = ['versiculos', 'eventos', 'cultos', 'informativos', 'doacoes', 'vagas']
         const sorted = [...data].sort(
           (a, b) =>
             (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
             def.indexOf(a.widget_key) - def.indexOf(b.widget_key)
         )
-        const keys = sorted.map((r) => r.widget_key)
+        const keys = sorted.map((r) => r.widget_key).filter((k) => def.includes(k))
         def.forEach((k) => { if (!keys.includes(k)) keys.push(k) })
         setWOrder(keys)
       }
@@ -215,6 +228,21 @@ const Home = () => {
     const i = wOrder.indexOf(key)
     return i === -1 ? 50 : i + 1
   }
+
+  /* Eventos: opção do Painel ("retirar quando a data passar") some com a
+     caixa quando não resta nenhum evento futuro. Ligada por padrão. */
+  const autoHideEvents = widgets['eventos_expire'] !== false
+  const upcomingEvents = events.filter((e) => {
+    const s = String(e.event_date || '')
+    const t = new Date(s).getTime()
+    if (Number.isNaN(t)) return false
+    /* data sem hora vale até o fim do dia */
+    return (/^\d{4}-\d{2}-\d{2}$/.test(s) ? t + 86400000 - 1 : t) >= Date.now()
+  })
+  const showEventos = show('eventos') && (!autoHideEvents || upcomingEvents.length > 0)
+
+  /* Badge Cultos entra na posição da caixa de Eventos quando ela some */
+  const cultosOrder = showEventos ? homeOrder('cultos') : homeOrder('eventos')
 
   /* Banner de chamada no topo da seção (ex.: doações) */
   const renderBanner = (key) => {
@@ -302,16 +330,6 @@ const Home = () => {
     else window.open(v.video_url, '_blank', 'noopener')
   }
 
-  /* Vídeo de exemplo: aparece só enquanto a Home não tem vídeo real */
-  const demoVideo = {
-    id: 'demo-example',
-    title: 'Louvor: Uma Hora de Louvores (vídeo de exemplo)',
-    date: new Date().toISOString(),
-    type: 'gravado',
-    video_url: 'https://www.youtube.com/watch?v=FH-ImSBEcK8',
-  }
-  const feedVideos = videos.length > 0 ? videos : [demoVideo]
-
   if (loading) {
     return (
       <div className="app-shell">
@@ -386,62 +404,7 @@ const Home = () => {
           </div>
         )}
 
-        {/* ===== VÍDEOS DE CULTO (estilo YouTube) ===== */}
-        {show('videos') && (
-        <section className="feed-section" aria-label="Vídeos de culto" style={{ order: homeOrder('videos') }}>
-          {renderBanner('videos')}
-          <div className="feed-head">
-            <h3 className="feed-title">Vídeos de Culto</h3>
-            <button type="button" className="btn-link" onClick={() => navigate('/cults')}>
-              Ver todos
-            </button>
-          </div>
-
-          {feedVideos.length === 0 ? (
-            <div className="empty">
-              <h4>Nenhum vídeo publicado</h4>
-              <p>Registre um culto com URL de vídeo em Cultos.</p>
-            </div>
-          ) : (
-            <div className="list">
-              {feedVideos.map((v) => {
-                const id = ytId(v.video_url)
-                return (
-                  <button
-                    type="button"
-                    className="video-card"
-                    key={v.id}
-                    onClick={() => openVideo(v)}
-                    aria-label={`Assistir: ${v.title}`}
-                  >
-                    <span className="video-thumb">
-                      {id ? (
-                        <img src={ytThumb(v.video_url)} alt="" loading="lazy" />
-                      ) : (
-                        <span className="video-thumb-fallback">
-                          <Icon name="play" />
-                        </span>
-                      )}
-                      <span className="video-play" aria-hidden="true">
-                        <Icon name="play" />
-                      </span>
-                    </span>
-                    <span className="video-info">
-                      <span className="video-title">{v.title}</span>
-                      <span className="video-meta">
-                        {v.date ? new Date(v.date).toLocaleDateString('pt-BR') : ''}
-                        {v.type ? ` · ${v.type}` : ''}
-                      </span>
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </section>
-        )}
-
-      {/* ===== VERSÍCULO DO DIA (embaixo dos vídeos) ===== */}
+      {/* ===== VERSÍCULO DO DIA ===== */}
       {show('versiculos') && verse && (
         <div style={{ order: homeOrder('versiculos') }}>
         {renderBanner('versiculos')}
@@ -507,7 +470,7 @@ const Home = () => {
       )}
 
       {/* ===== EVENTOS ===== */}
-        {show('eventos') && (
+        {showEventos && (
         <section className="feed-section" aria-label="Eventos" style={{ order: homeOrder('eventos') }}>
           <div className="feed-head">
             <h3 className="feed-title">Eventos</h3>
@@ -517,14 +480,14 @@ const Home = () => {
           </div>
           {renderBanner('eventos')}
 
-          {events.length === 0 ? (
+          {upcomingEvents.length === 0 ? (
             <div className="empty">
               <h4>Nenhum evento marcado</h4>
               <p>Volte em breve — em breve teremos novidades.</p>
             </div>
           ) : (
             <div className="list">
-              {events.map((ev) => {
+              {upcomingEvents.map((ev) => {
                 return (
                   <article className="item" key={ev.id}>
                     <div className="item-head" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid #ececec' }}>
@@ -561,6 +524,66 @@ const Home = () => {
                   </article>
                 )
               })}
+            </div>
+          )}
+        </section>
+        )}
+
+        {/* ===== CULTOS (última data realizada) ===== */}
+        {show('cultos') && lastCult && (
+        <section className="feed-section" aria-label="Cultos" style={{ order: cultosOrder }}>
+          <div className="feed-head">
+            <h3 className="feed-title">Cultos</h3>
+            <button type="button" className="btn-link" onClick={() => navigate('/cults')}>
+              Ver todos
+            </button>
+          </div>
+          {renderBanner('cultos')}
+          {lastCult.video_url ? (
+            <div className="list">
+              <button
+                type="button"
+                className="video-card"
+                onClick={() => openVideo(lastCult)}
+                aria-label={`Assistir: ${lastCult.title || 'Último culto'}`}
+              >
+                <span className="video-thumb">
+                  {ytId(lastCult.video_url) ? (
+                    <img src={ytThumb(lastCult.video_url)} alt="" loading="lazy" />
+                  ) : (
+                    <span className="video-thumb-fallback">
+                      <Icon name="play" />
+                    </span>
+                  )}
+                  <span className="video-play" aria-hidden="true">
+                    <Icon name="play" />
+                  </span>
+                </span>
+                <span className="video-info">
+                  <span className="video-title">{lastCult.title || 'Último culto realizado'}</span>
+                  <span className="video-meta">
+                    {fmtDate(lastCult.date)}
+                    {lastCult.type ? ` · ${lastCult.type}` : ''}
+                  </span>
+                </span>
+              </button>
+            </div>
+          ) : (
+            <div className="list">
+              <article className="item">
+                <div className="item-head" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid #ececec' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <h4 className="item-title" style={{ margin: 0, fontSize: 13, color: '#173541' }}>
+                      Último culto realizado
+                    </h4>
+                    <div style={{ fontSize: 10, color: '#555' }}>
+                      {fmtDate(lastCult.date)}
+                      {lastCult.type ? ` · ${lastCult.type}` : ''}
+                    </div>
+                  </div>
+                  <span className="badge badge-blue">Realizado</span>
+                </div>
+              </article>
             </div>
           )}
         </section>

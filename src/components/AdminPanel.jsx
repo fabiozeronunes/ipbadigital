@@ -36,9 +36,9 @@ const tiles = [
 
 /* Badges da Home — seção "Badges da Home" do painel */
 const homeWidgets = [
-  { key: 'videos', label: 'Vídeos de Culto' },
   { key: 'versiculos', label: 'Versículo do dia' },
   { key: 'eventos', label: 'Eventos' },
+  { key: 'cultos', label: 'Cultos' },
   { key: 'informativos', label: 'Informativos' },
   { key: 'doacoes', label: 'Doações' },
   { key: 'vagas', label: 'Vagas' },
@@ -144,7 +144,7 @@ const AdminPanel = () => {
               (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
               def.indexOf(a.widget_key) - def.indexOf(b.widget_key)
           )
-          const keys = sorted.map((r) => r.widget_key)
+          const keys = sorted.map((r) => r.widget_key).filter((k) => def.includes(k))
           def.forEach((k) => { if (!keys.includes(k)) keys.push(k) })
           setWOrder(keys)
         }
@@ -542,6 +542,28 @@ const AdminPanel = () => {
               </div>
             )
           })}
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              padding: '12px 0 0',
+              fontSize: 14,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={widgets['eventos_expire'] !== false}
+              onChange={(e) => toggleWidget('eventos_expire', e.target.checked)}
+            />
+            Retirar badge de Eventos quando a data passar
+          </label>
+          <p style={{ margin: '4px 0 0', fontSize: 12, color: '#666' }}>
+            Com marcado, a caixa some da Home quando nenhum evento futuro restar —
+            e o badge de Cultos ocupa o lugar dela.
+          </p>
         </div>
 
         <div className="panel" style={{ marginTop: 16 }}>
