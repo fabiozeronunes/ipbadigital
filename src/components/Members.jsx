@@ -35,6 +35,8 @@ const emptyMember = {
   name: '',
   email: '',
   password: '',
+  cpf: '',
+  rg: '',
   cellphone: '',
   function_role: 'membro',
   birth_date: '',
@@ -590,6 +592,28 @@ const Members = () => {
               placeholder="(xx) 9xxxx-xxxx"
               value={newMember.cellphone}
               onChange={(e) => setNewMember({ ...newMember, cellphone: e.target.value })}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="m-cpf">CPF</label>
+            <input
+              id="m-cpf"
+              type="text"
+              placeholder="000.000.000-00"
+              value={newMember.cpf}
+              onChange={(e) => setNewMember({ ...newMember, cpf: e.target.value })}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="m-rg">RG</label>
+            <input
+              id="m-rg"
+              type="text"
+              placeholder="xx.xxx.xxx-xx"
+              value={newMember.rg}
+              onChange={(e) => setNewMember({ ...newMember, rg: e.target.value })}
             />
           </div>
 

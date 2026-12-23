@@ -42,6 +42,10 @@ const Profile = () => {
   const [estado, setEstado] = useState('')
   const [cepStatus, setCepStatus] = useState('') /* '', loading, ok, notfound, error */
 
+  /* Campos editáveis pelo próprio membro */
+  const [cpf, setCpf] = useState('')
+  const [rg, setRg] = useState('')
+
   /* Cadastro somente admin (só exibição) */
   const [memberSince, setMemberSince] = useState('')
   const [ministry, setMinistry] = useState('')
@@ -76,13 +80,15 @@ const Profile = () => {
       try {
         const { data: row } = await supabase
           .from('members')
-          .select('code, cargo, cellphone, birth_date, member_since, ministry, cep, rua, numero, bairro, cidade, estado')
+          .select('code, cargo, cpf, rg, cellphone, birth_date, member_since, ministry, cep, rua, numero, bairro, cidade, estado')
           .eq('id', currentUser.id)
           .maybeSingle()
         if (row) {
           if (row.code) setMemberCode(row.code)
           if (row.cargo) setMemberCargo(row.cargo)
           setCellphone(row.cellphone || '')
+          setCpf(row.cpf || '')
+          setRg(row.rg || '')
           setBirthDate(row.birth_date || '')
           setMemberSince(row.member_since || '')
           setMinistry(row.ministry || '')
@@ -147,6 +153,8 @@ const Profile = () => {
       .from('members')
       .update({
         name,
+        cpf,
+        rg,
         cellphone,
         birth_date: birthDate || null,
         cep,
@@ -327,6 +335,28 @@ const Profile = () => {
               placeholder="(xx) 9xxxx-xxxx"
               value={cellphone}
               onChange={(e) => setCellphone(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="pf-cpf">CPF</label>
+            <input
+              id="pf-cpf"
+              type="text"
+              placeholder="000.000.000-00"
+              value={cpf}
+              onChange={(e) => setCpf(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="pf-rg">RG</label>
+            <input
+              id="pf-rg"
+              type="text"
+              placeholder="xx.xxx.xxx-xx"
+              value={rg}
+              onChange={(e) => setRg(e.target.value)}
             />
           </div>
 
